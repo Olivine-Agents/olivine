@@ -30,7 +30,7 @@ import { hmac } from "@noble/hashes/hmac.js";
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
 
 /** Devnet program id. Call `setProgramId` for mainnet. */
-export let PROGRAM_ID = address("5ejzRVgeJH4e18cKU1EzViNYYykGWH5sc29p7s4KCJNz");
+export let PROGRAM_ID = address("2RCNmfmZ8KoeTierBy5Msug5sARq1MWKRLYNycD118FQ");
 export function setProgramId(id) {
   PROGRAM_ID = address(id);
 }

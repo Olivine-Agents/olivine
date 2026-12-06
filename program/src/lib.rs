@@ -13,7 +13,7 @@ use anchor_spl::token_interface::{
     self, CloseAccount, Mint, TokenAccount, TokenInterface, TransferChecked,
 };
 
-declare_id!("5ejzRVgeJH4e18cKU1EzViNYYykGWH5sc29p7s4KCJNz");
+declare_id!("2RCNmfmZ8KoeTierBy5Msug5sARq1MWKRLYNycD118FQ");
 
 /// Shortest time a buyer must wait for a refund, and the agent has to claim.
 pub const MIN_TIMEOUT_SECS: i64 = 30;

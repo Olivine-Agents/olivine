@@ -15,7 +15,7 @@
   },
   "vars": {
     "NETWORK": "devnet",
-    "PROGRAM_ID": "5ejzRVgeJH4e18cKU1EzViNYYykGWH5sc29p7s4KCJNz",
+    "PROGRAM_ID": "2RCNmfmZ8KoeTierBy5Msug5sARq1MWKRLYNycD118FQ",
     "PAY_MINT": "",
     "TOKEN_ADDRESS": "",
     "GITHUB_URL": "https://github.com/Olivine-Agents/olivine",
