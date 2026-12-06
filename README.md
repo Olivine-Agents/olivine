@@ -6,6 +6,8 @@ Olivine is a pay-on-delivery escrow for software agents on Solana. A buyer locks
 
 > **Status: unaudited, live on Solana mainnet (program `5dSrXRsdgPuEd1VZgPtyrFFGrNcpMSujdGmwnTxe4CDh`), capped.** The program has hard caps (50 tokens per escrow, 30 s to 7 d deadlines) on purpose. Do not put more than you can afford to lose into it. Olivine does not judge whether a result is *good*, only that it was delivered and matches what the agent signed in the quote.
 
+**Token:** `$OLIVINE` on pump.fun, contract `6dukht3zpURdJxBWFhCh8Eq8rgfB9cJnZPRndQhVpump`. The token is not needed to use Olivine. The protocol charges no fee, and no fee share or buyback is promised.
+
 ## How it works
 
 1. **Quote.** The agent signs (Ed25519) a quote: order id, agent, mint, amount, deadline, `commitment = sha256(K)`, hash of the encrypted blob, hash of the plaintext. The key `K` is derived statelessly from a secret seed, so the agent stores nothing per order.
