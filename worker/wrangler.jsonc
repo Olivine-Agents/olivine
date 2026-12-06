@@ -14,11 +14,11 @@
     "crons": ["* * * * *"]
   },
   "vars": {
-    "NETWORK": "devnet",
-    "PROGRAM_ID": "2RCNmfmZ8KoeTierBy5Msug5sARq1MWKRLYNycD118FQ",
-    "PAY_MINT": "Hx168KGqJdf71pffQcnmZDdds7qAKE4CcEnm32QYzfRd",
+    "NETWORK": "mainnet",
+    "PROGRAM_ID": "5dSrXRsdgPuEd1VZgPtyrFFGrNcpMSujdGmwnTxe4CDh",
+    "PAY_MINT": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
     "TOKEN_ADDRESS": "",
     "GITHUB_URL": "https://github.com/Olivine-Agents/olivine",
-    "X_URL": ""
+    "X_URL": "https://x.com/olivineagents"
   }
 }

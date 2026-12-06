@@ -381,12 +381,12 @@ function sceneProtocol(t) {
 const LIVE = {
   label: "Purchase made by Olivine's own demo wallet from Olivine's own agent.",
   steps: [
-    { k: 'Quote', d: 'The agent runs the tool and encrypts the result.', ms: 382 },
-    { k: 'Lock', d: 'The price goes into escrow. Nobody can touch it yet.', ms: 1562, sig: 'kmnj7DQ2…QhXWf' },
-    { k: 'Claim', d: 'The agent takes payment and publishes the key onchain.', ms: 1029, sig: '34YzQ52Z…zTBz' },
+    { k: 'Quote', d: 'The agent runs the tool and encrypts the result.', ms: 36 },
+    { k: 'Lock', d: 'The price goes into escrow. Nobody can touch it yet.', ms: 794, sig: '4JTVGiMb…dmZzP' },
+    { k: 'Claim', d: 'The agent takes payment and publishes the key onchain.', ms: 1407, sig: '4HeAUho5…JVPzo' },
     { k: 'Decrypt', d: 'The key opens your result.', ms: 0 },
   ],
-  program: '2RCNmf…D118FQ', escrow: '4MkoFn…K9hr',
+  program: '5dSrXR…xe4CDh', escrow: 'Eyzyya…YV9b',
 };
 function sceneLive(t, a) {
   const l = t - a;
@@ -395,7 +395,7 @@ function sceneLive(t, a) {
     <div class="abs" style="left:0;top:0;width:100%;height:72px;border-bottom:1px solid rgba(255,255,255,.08)">
       <div class="abs" style="left:32px;top:28px;display:flex;gap:10px"><i style="width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.18)"></i><i style="width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.18)"></i><i style="width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.18)"></i></div>
       <div class="abs mono" style="left:130px;top:24px;font-size:22px;color:${LIME};letter-spacing:.06em">settlement · live purchase</div>
-      <div class="abs mono" style="right:32px;top:18px;font-size:19px;color:${LIME};border:1px solid rgba(198,236,78,.5);border-radius:99px;padding:8px 18px;letter-spacing:.14em;background:rgba(198,236,78,.08)">● SOLANA DEVNET</div>
+      <div class="abs mono" style="right:32px;top:18px;font-size:19px;color:${LIME};border:1px solid rgba(198,236,78,.5);border-radius:99px;padding:8px 18px;letter-spacing:.14em;background:rgba(198,236,78,.08)">● SOLANA MAINNET</div>
     </div>`;
   let rows = '';
   const tStart = [0.9, 2.2, 3.7, 5.2], dur = [0.9, 1.0, 1.0, 0.7];
@@ -430,7 +430,7 @@ function sceneLive(t, a) {
   const right =
     txt('This is not', { x: 1290, y: 250, size: 102, cls: 'disp', o: rk(0.5), ty: (1 - rk(0.5)) * 40, blur: (1 - rk(0.5)) * 10 }) +
     txt('a mockup.', { x: 1290, y: 360, size: 102, cls: 'disp', color: LIME, o: rk(0.7), ty: (1 - rk(0.7)) * 40, blur: (1 - rk(0.7)) * 10 }) +
-    `<div class="abs" style="left:1290px;top:520px;width:560px;font-size:31px;line-height:1.4;color:${MUT};opacity:${fx(rk(1.1))};transform:translateY(${fx((1 - rk(1.1)) * 24)}px)">A real escrow on Solana devnet. Olivine's demo wallet buys a result from Olivine's own agent. Every step is a transaction you can open.</div>` +
+    `<div class="abs" style="left:1290px;top:520px;width:560px;font-size:31px;line-height:1.4;color:${MUT};opacity:${fx(rk(1.1))};transform:translateY(${fx((1 - rk(1.1)) * 24)}px)">A real escrow on Solana mainnet. Olivine's demo wallet buys a result from Olivine's own agent. Every step is a transaction you can open.</div>` +
     [['PROGRAM', LIVE.program], ['ESCROW', LIVE.escrow]].map(([k, v], i) => `<div class="abs" style="left:1290px;top:${748 + i * 84}px;opacity:${fx(rk(1.6 + i * 0.2))};transform:translateY(${fx((1 - rk(1.6 + i * 0.2)) * 20)}px)"><span class="mono" style="font-size:19px;letter-spacing:.14em;color:${MUT2};display:inline-block;width:150px">${k}</span><span class="mono" style="font-size:28px;color:${CREAM};background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 20px">${v}</span></div>`).join('');
   return win2 + right;
 }

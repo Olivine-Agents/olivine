@@ -27,7 +27,8 @@ const upgrade = process.argv.includes("--upgrade");
 const MAIN = process.argv.includes("--mainnet");
 const CHECK = process.argv.includes("--check");
 const NET = MAIN ? "mainnet" : "devnet";
-const soPath = new URL("../../target/deploy/olivine.so", import.meta.url);
+// The program id is compiled in, so each network has its own build (mainnet: CI artifact in target/deploy-mainnet).
+const soPath = new URL(MAIN ? "../../target/deploy-mainnet/olivine.so" : "../../target/deploy/olivine.so", import.meta.url);
 const programKeyPath = new URL(MAIN ? "../../keys/program-mainnet.json" : "../../keys/program-devnet.json", import.meta.url);
 const KEYS = new URL(MAIN ? "../.mainnet-keys.json" : "../.devnet-keys.json", import.meta.url);
 // The id the program was compiled with. Mainnet reads it from the source so a stale build is caught.

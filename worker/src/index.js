@@ -42,6 +42,21 @@ POST /mcp           MCP (tools/list, tools/call).
 Network: ${env.NETWORK ?? "mainnet"}. Program: ${env.PROGRAM_ID ?? olv.PROGRAM_ID}.
 `;
 
+/**
+ * Best-effort per-IP limiter on the Cache API (per data center, so it is a brake, not a quota).
+ * It keeps a visitor from draining the demo wallet or the RPC budget on mainnet.
+ */
+async function limit(req, name, max, windowSecs) {
+  const ip = req.headers.get("cf-connecting-ip") ?? "local";
+  const bucket = Math.floor(Date.now() / 1000 / windowSecs);
+  const key = new Request(`https://limit.olivinepay.com/${name}/${encodeURIComponent(ip)}/${bucket}`);
+  const cache = caches.default;
+  const hit = await cache.match(key);
+  const used = hit ? Number(await hit.text()) : 0;
+  if (used >= max) throw new ToolError("Too many requests from your address. Try again in a little while.", 429);
+  await cache.put(key, new Response(String(used + 1), { headers: { "cache-control": `max-age=${windowSecs}` } }));
+}
+
 async function body(req) {
   try {
     return await req.json();
@@ -75,6 +90,7 @@ export default {
       if (pathname === "/v1/health") return json({ ok: true, network: env.NETWORK ?? "mainnet", program: env.PROGRAM_ID ?? olv.PROGRAM_ID });
       if (pathname === "/v1/tools" && req.method === "GET") return json({ tools: listTools(env) });
 
+      if (pathname === "/v1/quote" && req.method === "POST") await limit(req, "quote", 40, 60);
       if (pathname === "/v1/quote" && req.method === "POST") return json(await makeQuote(env, await body(req)));
       if (pathname === "/v1/release" && req.method === "POST") {
         const { escrow } = await body(req);
@@ -91,6 +107,7 @@ export default {
         return res;
       }
       if (pathname === "/v1/demo" && req.method === "POST") {
+        await limit(req, "demo", 6, 3600);
         if (new URL(req.url).searchParams.get("stream") !== "1") return json(await runDemo(env));
         // NDJSON: one line per step as it finishes, then a final line with the whole run.
         const { readable, writable } = new TransformStream();
