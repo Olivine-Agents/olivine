@@ -29,8 +29,10 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { hmac } from "@noble/hashes/hmac.js";
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
 
-/** Devnet program id. Call `setProgramId` for mainnet. */
-export let PROGRAM_ID = address("2RCNmfmZ8KoeTierBy5Msug5sARq1MWKRLYNycD118FQ");
+/** Program ids per network. The default is mainnet; call `setProgramId(DEVNET_PROGRAM_ID)` for devnet. */
+export const MAINNET_PROGRAM_ID = address("5dSrXRsdgPuEd1VZgPtyrFFGrNcpMSujdGmwnTxe4CDh");
+export const DEVNET_PROGRAM_ID = address("2RCNmfmZ8KoeTierBy5Msug5sARq1MWKRLYNycD118FQ");
+export let PROGRAM_ID = MAINNET_PROGRAM_ID;
 export function setProgramId(id) {
   PROGRAM_ID = address(id);
 }

@@ -1,6 +1,8 @@
-// Deploys target/deploy/olivine.so to devnet through the upgradeable loader, in plain JS.
-// No Solana CLI needed. Keys: ../../keys/program-devnet.json (program id) and the "deployer" seed
-// in ../.devnet-keys.json. Both are gitignored. Usage: node scripts/deploy-program.mjs [--upgrade]
+// Deploys target/deploy/olivine.so through the upgradeable loader, in plain JS. No Solana CLI needed.
+// Devnet by default: keys/program-devnet.json (program id) and the "deployer" seed in ../.devnet-keys.json.
+// --mainnet: keys/program-mainnet.json and ../.mainnet-keys.json, real SOL, no airdrop.
+// --check: print addresses and the needed balance, send nothing. --upgrade: replace an existing program.
+// All key files are gitignored. Usage: node scripts/deploy-program.mjs [--mainnet] [--check] [--upgrade]
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import {
   address,
@@ -19,22 +21,40 @@ import {
   getUpgradeInstruction,
   getWriteInstruction,
 } from "@solana-program/loader-v3";
-import { createPollingSender, randomBytes, PROGRAM_ID } from "../src/index.mjs";
+import { createPollingSender, randomBytes, DEVNET_PROGRAM_ID as PROGRAM_ID } from "../src/index.mjs";
 
 const upgrade = process.argv.includes("--upgrade");
+const MAIN = process.argv.includes("--mainnet");
+const CHECK = process.argv.includes("--check");
+const NET = MAIN ? "mainnet" : "devnet";
 const soPath = new URL("../../target/deploy/olivine.so", import.meta.url);
-const programKeyPath = new URL("../../keys/program-devnet.json", import.meta.url);
-const KEYS = new URL("../.devnet-keys.json", import.meta.url);
+const programKeyPath = new URL(MAIN ? "../../keys/program-mainnet.json" : "../../keys/program-devnet.json", import.meta.url);
+const KEYS = new URL(MAIN ? "../.mainnet-keys.json" : "../.devnet-keys.json", import.meta.url);
+// The id the program was compiled with. Mainnet reads it from the source so a stale build is caught.
+const DECLARED = MAIN ? readFileSync(new URL("../../program/src/lib.rs", import.meta.url), "utf8").match(/declare_id!\("([1-9A-HJ-NP-Za-km-z]+)"\)/)?.[1] : PROGRAM_ID;
 const devVars = new URL("../../worker/.dev.vars", import.meta.url);
 const heliusKey = existsSync(devVars) && readFileSync(devVars, "utf8").match(/^HELIUS_API_KEY=(.+)$/m)?.[1]?.trim().replace(/^["']|["']$/g, "");
-const RPC = process.env.DEVNET_RPC ?? (heliusKey ? `https://devnet.helius-rpc.com/?api-key=${heliusKey}` : "https://api.devnet.solana.com");
+const RPC =
+  (MAIN ? process.env.MAINNET_RPC : process.env.DEVNET_RPC) ??
+  (heliusKey ? `https://${NET}.helius-rpc.com/?api-key=${heliusKey}` : MAIN ? "https://api.mainnet-beta.solana.com" : "https://api.devnet.solana.com");
 const rpc = createSolanaRpc(RPC);
 const send = createPollingSender({ rpc, timeoutMs: 60_000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const so = new Uint8Array(readFileSync(soPath));
+if (MAIN && !existsSync(programKeyPath)) {
+  // Fresh program id for mainnet, same solana-keygen format (seed + public key).
+  const seed = randomBytes(32);
+  const s = await createKeyPairSignerFromPrivateKeyBytes(seed);
+  const pub = new Uint8Array(await crypto.subtle.exportKey("raw", s.keyPair.publicKey));
+  writeFileSync(programKeyPath, JSON.stringify([...seed, ...pub]));
+  console.log("generated mainnet program key", s.address);
+}
 const programSigner = await createKeyPairSignerFromBytes(Uint8Array.from(JSON.parse(readFileSync(programKeyPath, "utf8"))));
-if (programSigner.address !== PROGRAM_ID) throw new Error(`keypair ${programSigner.address} does not match declared id ${PROGRAM_ID}`);
+if (programSigner.address !== DECLARED) {
+  console.error(`keypair ${programSigner.address} does not match declare_id! ${DECLARED}. Update program/src/lib.rs, rebuild olivine.so, then rerun.`);
+  process.exit(3);
+}
 
 const store = existsSync(KEYS) ? JSON.parse(readFileSync(KEYS, "utf8")) : {};
 store.deployer ??= Buffer.from(randomBytes(32)).toString("hex");
@@ -54,8 +74,14 @@ const programDataRent = await rentOf(PROGRAMDATA_META + so.length);
 const need = bufferRent + (upgrade ? 0n : programRent + programDataRent) + 20_000_000n;
 console.log(`need about ${(Number(need) / 1e9).toFixed(2)} SOL (buffer is refunded after deploy)`);
 
-// Fund the deployer from the public faucet if needed.
-for (let attempt = 0; (await balance()) < need && attempt < 8; attempt++) {
+if (CHECK) {
+  console.log(`${NET}: deployer balance ${Number(await balance()) / 1e9} SOL`);
+  console.log(`program already deployed: ${Boolean((await rpc.getAccountInfo(programSigner.address, { encoding: "base64" }).send()).value)}`);
+  process.exit(0);
+}
+
+// Fund the deployer from the public faucet if needed (devnet only).
+for (let attempt = 0; !MAIN && (await balance()) < need && attempt < 8; attempt++) {
   const want = need - (await balance());
   const ask = want > 2_000_000_000n ? 2_000_000_000n : want;
   try {
@@ -68,7 +94,7 @@ for (let attempt = 0; (await balance()) < need && attempt < 8; attempt++) {
   await sleep(4000);
 }
 if ((await balance()) < need) {
-  console.error(`Deployer ${deployer.address} has ${Number(await balance()) / 1e9} SOL; fund it with ${Number(need) / 1e9} devnet SOL and rerun.`);
+  console.error(`Deployer ${deployer.address} has ${Number(await balance()) / 1e9} SOL; fund it with ${Number(need) / 1e9} ${NET} SOL and rerun.`);
   process.exit(2);
 }
 

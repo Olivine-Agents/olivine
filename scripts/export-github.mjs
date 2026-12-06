@@ -39,8 +39,8 @@ const COPY_ITEMS = [
   "scripts/export-github.mjs",
 ];
 
-const IGNORE = new Set(["node_modules", "target", "keys", ".wrangler", ".env", ".dev.vars", ".devnet-keys.json"]);
-const IGNORE_EXT = [".log"];
+const IGNORE = new Set(["node_modules", "target", "keys", ".wrangler", ".env", ".dev.vars", ".devnet-keys.json", ".mainnet-keys.json", "stills"]);
+const IGNORE_EXT = [".log", ".mp4"];
 
 function copy(from, to) {
   const name = path.basename(from);
@@ -72,7 +72,7 @@ const bad = [];
     if (e.name === ".git") continue;
     const p = path.join(dir, e.name);
     if (e.isDirectory()) scan(p);
-    else if (/(\.dev\.vars|\.devnet-keys\.json|program-.*\.json|\.env.*)$/.test(e.name)) bad.push(p);
+    else if (/(\.dev\.vars|\.devnet-keys\.json|\.mainnet-keys\.json|program-.*\.json|\.env.*)$/.test(e.name)) bad.push(p);
   }
 })(DEST);
 if (bad.length) {

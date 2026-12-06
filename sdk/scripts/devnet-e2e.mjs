@@ -13,6 +13,8 @@ import { getInitializeMint2Instruction, getMintSize, getMintToInstruction, TOKEN
 import { getCreateAccountInstruction, getTransferSolInstruction } from "@solana-program/system";
 import {
   PROGRAM_ID,
+  DEVNET_PROGRAM_ID,
+  setProgramId,
   ata,
   claimInstruction,
   createAtaIdempotentInstruction,
@@ -32,6 +34,7 @@ import {
   vaultAddress,
 } from "../src/index.mjs";
 
+setProgramId(DEVNET_PROGRAM_ID); // the SDK defaults to mainnet
 const root = new URL("../../", import.meta.url);
 const varsFile = [new URL("worker/.dev.vars", root), new URL(".dev.vars", root)].find((u) => existsSync(u));
 const vars = varsFile

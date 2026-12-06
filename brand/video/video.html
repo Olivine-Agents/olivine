@@ -1,0 +1,497 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin: 0; background: #07100c; overflow: hidden; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #07100c; color: #f4f1e6; font-family: 'Inter Tight', sans-serif; }
+  #stage * { box-sizing: border-box; }
+  .abs { position: absolute; }
+  .disp { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+// ------------------------------------------------------------------ helpers
+const W = 1920, H = 1080;
+const INK = '#07100c', FOREST = '#0c1b14', CREAM = '#f4f1e6', LIME = '#c6ec4e', LIME_D = '#86ad1f', MUT = '#9fb2a5', MUT2 = '#6f8576';
+const params = new URLSearchParams(location.search);
+const CA = params.get('ca') || '';
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const span = (t, a, b) => clamp((t - a) / (b - a));
+const eOut = (x) => 1 - Math.pow(1 - clamp(x), 4);
+const eOut3 = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const eIO = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const eBack = (x) => { x = clamp(x); const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const fx = (n, d = 2) => Number(n).toFixed(d);
+const rnd = (seed) => { let s = seed * 9301 + 49297; s = (s * 9301 + 49297) % 233280; return s / 233280; };
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+// text block. opts: x,y (top-left or centre when center), size, color, cls, weight, ls, o, ty, blur, w, align
+const txt = (s, o = {}) => {
+  const { x = 0, y = 0, size = 40, color = CREAM, cls = '', o: op = 1, ty = 0, sc = 1, blur = 0, w, align = 'left', weight, ls, lh, extra = '' } = o;
+  const left = align === 'center' ? x - (w || 1920) / 2 : align === 'right' ? x - (w || 600) : x;
+  const style = [
+    `left:${left}px`, `top:${y}px`, w ? `width:${w}px` : '', `font-size:${size}px`, `color:${color}`, `text-align:${align}`,
+    weight ? `font-weight:${weight}` : '', ls != null ? `letter-spacing:${ls}` : '', lh ? `line-height:${lh}` : '',
+    `opacity:${fx(op)}`, `transform:translateY(${fx(ty)}px) scale(${fx(sc, 3)})`, blur > 0.05 ? `filter:blur(${fx(blur, 1)}px)` : '', 'white-space:nowrap', extra,
+  ].filter(Boolean).join(';');
+  return `<div class="abs ${cls}" style="${style}">${s}</div>`;
+};
+
+// words that rise, unblur and fade in one after another, centred on x
+function words(list, { x = W / 2, y, size, t, t0, gap = 0.1, dur = 0.7, cls = 'disp', ls, align = 'center', rise = 60 }) {
+  const items = list.map(({ s, c = CREAM }, i) => {
+    const k = eOut(span(t, t0 + i * gap, t0 + i * gap + dur));
+    return `<span style="display:inline-block;opacity:${fx(k)};transform:translateY(${fx((1 - k) * rise)}px);filter:blur(${fx((1 - k) * 12, 1)}px);color:${c};margin:0 ${size * 0.12}px">${s}</span>`;
+  }).join('');
+  const left = align === 'center' ? 0 : x;
+  return `<div class="abs ${cls}" style="left:${left}px;top:${y}px;width:${align === 'center' ? W : 1400}px;text-align:${align};font-size:${size}px;${ls ? `letter-spacing:${ls};` : ''}white-space:nowrap">${items}</div>`;
+}
+
+// scene wrapper: fade + slight scale/blur in and out
+function scene(t, a, b, html, { fin = 0.5, fout = 0.5, scale = true } = {}) {
+  if (t < a - 0.01 || t > b + 0.01) return '';
+  const i = eOut3(span(t, a, a + fin));
+  const o = 1 - eIO(span(t, b - fout, b));
+  const op = Math.min(i, o);
+  const sc = scale ? lerp(1.035, 1, i) * lerp(1, 0.985, 1 - o) : 1;
+  const bl = (1 - op) * 10;
+  return `<div class="abs" style="left:0;top:0;width:${W}px;height:${H}px;opacity:${fx(op)};transform:scale(${fx(sc, 4)});filter:${bl > 0.1 ? `blur(${fx(bl, 1)}px)` : 'none'}">${html}</div>`;
+}
+
+// ------------------------------------------------------------------ gem
+const FACETS = [
+  { d: 'M10 24 22 8 26 24z', g: 'l', v: [-1, -0.6], r: -26 },
+  { d: 'M22 8h20l-4 16H26z', g: 't', v: [0, -1.2], r: 0 },
+  { d: 'M42 8 54 24H38z', g: 'r', v: [1, -0.6], r: 26 },
+  { d: 'M10 24h16L32 58z', g: 'a', v: [-1.2, 0.8], r: 22 },
+  { d: 'M26 24h12L32 58z', g: 'b', v: [0, 1.4], r: 0 },
+  { d: 'M38 24h16L32 58z', g: 'c', v: [1.2, 0.8], r: -22 },
+];
+const gemSvg = (id, size, k = 1, shine = -1, extra = '') => {
+  const polys = FACETS.map((f, i) => {
+    const kk = eBack(span(k, i * 0.09, i * 0.09 + 0.55));
+    const op = eOut(span(k, i * 0.09, i * 0.09 + 0.3));
+    const tx = f.v[0] * 34 * (1 - kk), ty = f.v[1] * 34 * (1 - kk), r = f.r * (1 - kk);
+    return `<path d="${f.d}" fill="url(#${id}${f.g})" stroke="rgba(7,16,12,.6)" stroke-width=".5" stroke-linejoin="round" opacity="${fx(op)}" transform="translate(${fx(tx)} ${fx(ty)}) rotate(${fx(r)} 32 32)"/>`;
+  }).join('');
+  const clip = FACETS.map((f) => `<path d="${f.d}"/>`).join('');
+  const sweep = shine >= 0 && shine <= 1
+    ? `<g clip-path="url(#${id}clip)"><rect x="${fx(lerp(-30, 90, shine))}" y="-10" width="14" height="80" fill="#fff" opacity=".5" transform="skewX(-20)"/></g>`
+    : '';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="overflow:visible;${extra}">
+    <defs>
+      <linearGradient id="${id}t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eefba8"/><stop offset="1" stop-color="#c6ec4e"/></linearGradient>
+      <linearGradient id="${id}l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c6ec4e"/><stop offset="1" stop-color="#8fb82a"/></linearGradient>
+      <linearGradient id="${id}r" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ac233"/><stop offset="1" stop-color="#5d7c22"/></linearGradient>
+      <linearGradient id="${id}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8cf3e"/><stop offset="1" stop-color="#587a1c"/></linearGradient>
+      <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86ad1f"/><stop offset="1" stop-color="#3d5a0d"/></linearGradient>
+      <linearGradient id="${id}c" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#65881b"/><stop offset="1" stop-color="#2e4509"/></linearGradient>
+      <clipPath id="${id}clip">${clip}</clipPath>
+    </defs>${polys}${sweep}</svg>`;
+};
+const miniGem = (size) => gemSvg('mg', size, 1);
+
+// ------------------------------------------------------------------ background (always on)
+function background(t) {
+  const gx1 = 520 + Math.sin(t * 0.21) * 220, gy1 = 260 + Math.cos(t * 0.17) * 120;
+  const gx2 = 1480 + Math.cos(t * 0.19) * 240, gy2 = 860 + Math.sin(t * 0.23) * 120;
+  const dots = Array.from({ length: 64 }, (_, i) => {
+    const sx = rnd(i + 1) * W, sp = 8 + rnd(i + 90) * 26, sz = 1.5 + rnd(i + 200) * 3.2;
+    const y = ((rnd(i + 300) * H - t * sp) % H + H) % H;
+    const x = sx + Math.sin(t * 0.3 + i) * 14;
+    const o = 0.08 + rnd(i + 400) * 0.3;
+    return `<circle cx="${fx(x, 1)}" cy="${fx(y, 1)}" r="${fx(sz, 1)}" fill="${i % 5 === 0 ? LIME : CREAM}" opacity="${fx(o)}"/>`;
+  }).join('');
+  const off = (t * 10) % 96;
+  return `
+  <div class="abs" style="inset:0;background:radial-gradient(900px 640px at ${fx(gx1, 0)}px ${fx(gy1, 0)}px, rgba(198,236,78,.13), transparent 70%),radial-gradient(900px 700px at ${fx(gx2, 0)}px ${fx(gy2, 0)}px, rgba(70,130,80,.17), transparent 70%)"></div>
+  <svg class="abs" style="left:0;top:0" width="${W}" height="${H}">
+    <defs>
+      <pattern id="grid" width="96" height="96" patternUnits="userSpaceOnUse" patternTransform="translate(${fx(off, 1)} ${fx(off, 1)})"><path d="M96 0H0V96" fill="none" stroke="rgba(255,255,255,.045)" stroke-width="1"/></pattern>
+      <radialGradient id="gm" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <mask id="gmask"><rect width="${W}" height="${H}" fill="url(#gm)"/></mask>
+    </defs>
+    <rect width="${W}" height="${H}" fill="url(#grid)" mask="url(#gmask)"/>
+    ${dots}
+  </svg>`;
+}
+const vignette = `<div class="abs" style="inset:0;background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%);pointer-events:none"></div>`;
+
+// ------------------------------------------------------------------ scene A: hook
+function sceneHook(t) {
+  const L1 = words([{ s: 'Paying' }, { s: 'a' }, { s: 'bot' }], { y: 300, size: 190, t, t0: 0.25, gap: 0.12 });
+  const L2 = words([{ s: 'is' }, { s: 'a' }, { s: 'bet.', c: LIME }], { y: 500, size: 190, t, t0: 0.85, gap: 0.12 });
+  const k = eOut(span(t, 2.0, 2.8));
+  const sub = txt('Somebody always goes first.', { x: W / 2, y: 780, size: 44, color: MUT, align: 'center', w: 1200, o: k, ty: (1 - k) * 24, cls: 'mono', ls: '0.02em' });
+  const bar = `<div class="abs" style="left:${W / 2 - 60}px;top:742px;width:${fx(120 * eOut(span(t, 1.8, 2.4)), 0)}px;height:3px;background:${LIME};border-radius:3px"></div>`;
+  return L1 + L2 + bar + sub;
+}
+
+// ------------------------------------------------------------------ scene B: title
+function sceneTitle(t, a) {
+  const l = t - a;
+  const k = span(l, 0.1, 1.5);
+  const float = Math.sin(l * 1.4) * 6;
+  const glow = 0.5 + 0.5 * Math.sin(l * 2.2);
+  const halo = `<div class="abs" style="left:${W / 2 - 360}px;top:${230 - 60}px;width:720px;height:720px;border-radius:50%;background:radial-gradient(circle, rgba(198,236,78,${fx(0.2 + glow * 0.07)}) 0%, transparent 62%);transform:scale(${fx(lerp(0.6, 1, eOut(k)), 3)});opacity:${fx(eOut(k))}"></div>`;
+  const gem = `<div class="abs" style="left:${W / 2 - 170}px;top:${150 + float}px;width:340px;height:340px;filter:drop-shadow(0 30px 60px rgba(134,173,31,.35))">${gemSvg('tg', 340, k, span(l, 1.5, 2.3))}</div>`;
+  const wk = eOut(span(l, 1.0, 1.8));
+  const word = txt('Olivine', { x: W / 2, y: 520, size: 210, align: 'center', w: 1400, cls: 'disp', o: wk, ty: (1 - wk) * 50, blur: (1 - wk) * 14, weight: 800 });
+  const tag = words([{ s: 'Pay a bot.' }, { s: 'No delivery,' }, { s: 'no charge.', c: LIME }], { y: 790, size: 66, t: l, t0: 1.7, gap: 0.14, cls: 'disp', ls: '-0.025em' });
+  const line = `<div class="abs" style="left:${W / 2 - 560 * eOut(span(l, 1.6, 2.6))}px;top:760px;width:${fx(1120 * eOut(span(l, 1.6, 2.6)), 0)}px;height:2px;background:linear-gradient(90deg, transparent, rgba(198,236,78,.7), transparent)"></div>`;
+  return halo + gem + word + line + tag;
+}
+
+// ------------------------------------------------------------------ scene C: problem
+function cardFrame(x, y, w, h, o, dark = false, extra = '') {
+  const bg = dark ? 'linear-gradient(160deg,#10281b,#0a1710)' : 'linear-gradient(160deg,#f7f4ea,#ebe7d8)';
+  const bd = dark ? '1px solid rgba(198,236,78,.45)' : '1px solid rgba(7,16,12,.08)';
+  const sh = dark ? '0 50px 120px -30px rgba(198,236,78,.28), 0 0 0 1px rgba(198,236,78,.12)' : '0 40px 90px -30px rgba(0,0,0,.6)';
+  return `left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:44px;background:${bg};border:${bd};box-shadow:${sh};${extra}`;
+}
+function sceneProblem(t, a) {
+  const l = t - a;
+  const CW = 520, CH = 640, gapX = 70, x0 = (W - (3 * CW + 2 * gapX)) / 2, y0 = 290;
+  const head = words([{ s: 'Somebody' }, { s: 'always' }, { s: 'goes first.' }], { y: 96, size: 92, t: l, t0: 0.05, gap: 0.1, cls: 'disp', ls: '-0.03em' });
+  const emph = eIO(span(l, 3.0, 3.7)); // third card takes over
+  const cards = [0, 1, 2].map((i) => {
+    const k = eOut(span(l, 0.55 + i * 0.16, 1.35 + i * 0.16));
+    const dim = i < 2 ? emph : 0;
+    const x = x0 + i * (CW + gapX);
+    const y = y0 + (1 - k) * 90 + (i === 2 ? -emph * 18 : 0);
+    const sc = i === 2 ? 1 + emph * 0.045 : 1 - dim * 0.03;
+    const op = k * (1 - dim * 0.62);
+    const dark = i === 2;
+    const ink = dark ? CREAM : '#0f1a14';
+    const sub = dark ? '#a9bbae' : '#4f5f55';
+    const labels = ['PAY FIRST', 'DELIVER FIRST', 'WITH OLIVINE'];
+    const titles = ['The bot can vanish', 'The buyer can walk', 'One atomic exchange'];
+    const bodies = ['You send the money and hope the work shows up.', 'The bot does the work and may never get paid.', 'The agent is paid only by revealing the key that opens your result.'];
+    const verd = ['Buyer carries the risk', 'Agent carries the risk', 'Nobody goes first'];
+    // illustration (row of circles + line), animated by (l - start)
+    const il = l - (1.2 + i * 0.16);
+    const ill = illustration(i, il, dark);
+    const vk = eOut(span(l, 2.0 + i * 0.2, 2.6 + i * 0.2));
+    return `<div class="abs" style="${cardFrame(x, y, CW, CH, op, dark)};opacity:${fx(op)};transform:scale(${fx(sc, 4)})">
+      <div class="abs mono" style="left:44px;top:44px;font-size:20px;letter-spacing:.14em;color:${dark ? LIME : '#5b6b60'}">${labels[i]}</div>
+      <div class="abs" style="left:34px;top:110px;width:452px;height:200px">${ill}</div>
+      <div class="abs disp" style="left:44px;top:350px;font-size:46px;color:${ink};letter-spacing:-.03em;white-space:nowrap">${titles[i]}</div>
+      <div class="abs" style="left:44px;top:420px;width:430px;font-size:29px;line-height:1.35;color:${sub}">${bodies[i]}</div>
+      <div class="abs" style="left:44px;right:44px;top:540px;height:1px;background:${dark ? 'rgba(255,255,255,.14)' : 'rgba(7,16,12,.14)'}"></div>
+      <div class="abs mono" style="left:44px;top:566px;font-size:23px;font-weight:700;color:${dark ? LIME : '#b4482c'};opacity:${fx(vk)};transform:translateX(${fx((1 - vk) * -16)}px)">${dark ? '✓' : '✕'}  ${verd[i]}</div>
+    </div>`;
+  }).join('');
+  return head + cards;
+}
+function illustration(i, l, dark) {
+  const sc = (x) => eOut(span(l, x, x + 0.6));
+  const ink = dark ? '#e9efe3' : '#14231a', faint = dark ? 'rgba(233,239,227,.5)' : 'rgba(20,35,26,.45)';
+  const coinK = eIO(span(l, 0.2, 1.4));
+  if (i === 0) {
+    // you -> coin -> ghost bot, with a red cross drawing over the bot
+    const cx = lerp(90, 340, coinK);
+    const cross = eOut(span(l, 1.5, 2.1));
+    return `<svg width="452" height="200" viewBox="0 0 452 200" fill="none" stroke="${ink}" stroke-width="2.6">
+      <circle cx="70" cy="100" r="42" opacity="${fx(sc(0))}"/><text x="70" y="108" text-anchor="middle" fill="${ink}" stroke="none" font-family="JetBrains Mono" font-size="22" opacity="${fx(sc(0))}">you</text>
+      <path d="M118 100H318" stroke-dasharray="7 11" opacity="${fx(0.5 * sc(0.1))}"/>
+      <circle cx="${fx(cx, 1)}" cy="100" r="15" fill="${LIME_D}" stroke="none"/>
+      <rect x="326" y="58" width="104" height="84" rx="22" stroke-dasharray="6 9" opacity=".5"/><text x="378" y="108" text-anchor="middle" fill="${ink}" stroke="none" font-family="JetBrains Mono" font-size="22" opacity=".5">bot</text>
+      <path d="M346 36 410 164" stroke="#b4482c" stroke-width="5" stroke-linecap="round" stroke-dasharray="150" stroke-dashoffset="${fx(150 * (1 - cross), 1)}"/>
+    </svg>`;
+  }
+  if (i === 1) {
+    const fk = eIO(span(l, 0.2, 1.4));
+    const fxp = lerp(150, 300, fk);
+    const cross = eOut(span(l, 1.5, 2.1));
+    return `<svg width="452" height="200" viewBox="0 0 452 200" fill="none" stroke="${ink}" stroke-width="2.6">
+      <rect x="22" y="58" width="104" height="84" rx="22" opacity="${fx(sc(0))}"/><text x="74" y="108" text-anchor="middle" fill="${ink}" stroke="none" font-family="JetBrains Mono" font-size="22" opacity="${fx(sc(0))}">bot</text>
+      <path d="M142 100H342" stroke-dasharray="7 11" opacity="${fx(0.5 * sc(0.1))}"/>
+      <rect x="${fx(fxp - 18, 1)}" y="82" width="36" height="40" rx="7" fill="${LIME_D}" stroke="none"/>
+      <circle cx="380" cy="100" r="42" stroke-dasharray="6 9" opacity=".5"/><text x="380" y="108" text-anchor="middle" fill="${ink}" stroke="none" font-family="JetBrains Mono" font-size="22" opacity=".5">you</text>
+      <path d="M346 36 410 164" stroke="#b4482c" stroke-width="5" stroke-linecap="round" stroke-dasharray="150" stroke-dashoffset="${fx(150 * (1 - cross), 1)}"/>
+    </svg>`;
+  }
+  // olivine: you -> vault -> bot, coin then key
+  const k1 = eIO(span(l, 0.2, 1.0)), k2 = eIO(span(l, 1.1, 1.9));
+  const coinX = lerp(80, 196, k1) , keyX = lerp(330, 100, k2);
+  const pulse = 0.5 + 0.5 * Math.sin(l * 4);
+  return `<svg width="452" height="200" viewBox="0 0 452 200" fill="none" stroke="${ink}" stroke-width="2.6">
+    <circle cx="52" cy="100" r="34" opacity="${fx(sc(0))}"/>
+    <rect x="160" y="40" width="136" height="120" rx="30" stroke="${LIME}" stroke-width="3" opacity="${fx(sc(0.1))}" style="filter:drop-shadow(0 0 ${fx(8 + pulse * 10, 1)}px rgba(198,236,78,.5))"/>
+    <text x="228" y="72" text-anchor="middle" fill="${LIME}" stroke="none" font-family="JetBrains Mono" font-size="22" opacity="${fx(sc(0.1))}">vault</text>
+    <rect x="364" y="66" width="72" height="68" rx="20" opacity="${fx(sc(0.2))}"/>
+    <path d="M90 100H156M300 100H360" stroke-dasharray="6 10" opacity="${fx(0.5 * sc(0.2))}"/>
+    <circle cx="${fx(coinX, 1)}" cy="100" r="13" fill="${LIME}" stroke="none" opacity="${fx(1 - k2)}"/>
+    <g transform="translate(${fx(keyX, 1)} 100)" opacity="${fx(k2 > 0 ? 1 : 0)}" stroke="${LIME}" stroke-width="3"><circle cx="0" cy="0" r="9"/><path d="M9 0H34M26 0V9M32 0V7"/></g>
+  </svg>`;
+}
+
+// ------------------------------------------------------------------ scene D: protocol diagram
+const bez = (p, k) => { const u = 1 - k; return [u * u * u * p[0][0] + 3 * u * u * k * p[1][0] + 3 * u * k * k * p[2][0] + k * k * k * p[3][0], u * u * u * p[0][1] + 3 * u * u * k * p[1][1] + 3 * u * k * k * p[2][1] + k * k * k * p[3][1]]; };
+const bezT = (p, k) => { const u = 1 - k; const dx = 3 * u * u * (p[1][0] - p[0][0]) + 6 * u * k * (p[2][0] - p[1][0]) + 3 * k * k * (p[3][0] - p[2][0]); const dy = 3 * u * u * (p[1][1] - p[0][1]) + 6 * u * k * (p[2][1] - p[1][1]) + 3 * k * k * (p[3][1] - p[2][1]); return Math.atan2(dy, dx); };
+const P = {
+  quote: [[950, 270], [950, 20], [150, 20], [150, 262]],
+  lock: [[262, 370], [320, 370], [380, 370], [436, 370]],
+  pay: [[664, 370], [720, 370], [780, 370], [836, 370]],
+  claim: [[950, 474], [950, 700], [610, 700], [610, 528]],
+  key: [[490, 528], [490, 700], [150, 700], [150, 478]],
+};
+const STEP_AT = [12.8, 16.0, 19.2, 22.4], STEP_LEN = 3.2;
+const STEPS = [
+  { n: '01', t: 'Quote', d: 'The agent runs the job, encrypts the result with a key K and signs a quote that commits to it.' },
+  { n: '02', t: 'Lock', d: 'You lock the price against sha256(K). The program holds it. Nobody can move it yet.' },
+  { n: '03', t: 'Claim', d: 'The agent takes the payment by publishing K in the claim. Payment and key land together.' },
+  { n: '04', t: 'Open', d: 'You decrypt the result you already hold and check its hash. No claim, no charge: refund after the deadline.' },
+];
+function arrow(p, k, color, o = 1) {
+  if (k <= 0.01) return '';
+  const [x, y] = bez(p, k), a = bezT(p, k) * 180 / Math.PI;
+  return `<path d="M-14 -11 4 0 -14 11z" fill="${color}" opacity="${fx(o)}" transform="translate(${fx(x, 1)} ${fx(y, 1)}) rotate(${fx(a, 1)})"/>`;
+}
+function route(p, k, { color = 'rgba(255,255,255,.55)', width = 3, dash = true, o = 1 } = {}) {
+  const d = `M${p[0].join(' ')} C${p[1].join(' ')} ${p[2].join(' ')} ${p[3].join(' ')}`;
+  const draw = `<path d="${d}" pathLength="100" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-dasharray="${fx(k * 100, 2)} 200" opacity="${fx(o)}"/>`;
+  return draw + arrow(p, Math.min(k, 1), color, o * (k > 0.02 ? 1 : 0));
+}
+function packet(p, k, color = LIME, r = 11) {
+  if (k <= 0.01 || k >= 0.995) return '';
+  const [x, y] = bez(p, k);
+  return `<circle cx="${fx(x, 1)}" cy="${fx(y, 1)}" r="${r}" fill="${color}" style="filter:drop-shadow(0 0 14px rgba(198,236,78,.9))"/>`;
+}
+function chip(x, y, w, text, k, { color = CREAM, bg = 'rgba(255,255,255,.07)', stroke = 'rgba(255,255,255,.2)', size = 23 } = {}) {
+  const sc = eBack(k);
+  return `<g transform="translate(${x + w / 2} ${y + 28}) scale(${fx(sc, 3)}) translate(${-(x + w / 2)} ${-(y + 28)})" opacity="${fx(eOut(k * 2))}"><rect x="${x}" y="${y}" width="${w}" height="56" rx="17" fill="${bg}" stroke="${stroke}" stroke-width="1.5"/><text x="${x + w / 2}" y="${y + 36}" text-anchor="middle" font-family="JetBrains Mono" font-size="${size}" fill="${color}">${text}</text></g>`;
+}
+function lockIcon(cx, cy, closed, scale = 1) {
+  const sh = closed ? 0 : -16;
+  return `<g transform="translate(${cx} ${cy}) scale(${fx(scale, 3)})" fill="none" stroke="${LIME}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="-26" y="-6" width="52" height="40" rx="10" fill="rgba(198,236,78,.12)"/><path d="M-15 -6V-18a15 15 0 0 1 30 0V${fx(-6 + sh * 0, 0)}" transform="translate(0 ${fx(sh * (1 - (closed ? 1 : 0)), 1)})"/><circle cx="0" cy="14" r="4" fill="${LIME}" stroke="none"/></g>`;
+}
+function keyIcon(x, y, s = 1, o = 1, rot = 0) {
+  return `<g transform="translate(${fx(x, 1)} ${fx(y, 1)}) rotate(${fx(rot, 1)}) scale(${s})" opacity="${fx(o)}" fill="none" stroke="${LIME}" stroke-width="5" stroke-linecap="round" style="filter:drop-shadow(0 0 12px rgba(198,236,78,.7))"><circle cx="0" cy="0" r="13"/><path d="M13 0H52M40 0V13M50 0V10"/></g>`;
+}
+function diagram(t) {
+  const st = STEP_AT.map((a, i) => ({ a, l: t - a, k: span(t, a, a + STEP_LEN), on: t >= a && t < a + STEP_LEN, past: t >= a + STEP_LEN }));
+  const act = (i) => (st[i].on ? 1 : st[i].past ? 0.42 : 0);
+  const appear = (i) => eOut(span(t, STEP_AT[i], STEP_AT[i] + 0.4));
+  const gO = (i) => (t >= STEP_AT[i] ? lerp(1, 0.38, eIO(span(t, STEP_AT[i] + STEP_LEN, STEP_AT[i] + STEP_LEN + 0.5))) : 0);
+
+  // step progress along each route (draw 0..0.5 of step window, packet runs in parallel)
+  const r1 = eIO(span(t, STEP_AT[0] + 0.15, STEP_AT[0] + 1.6));
+  const r2 = eIO(span(t, STEP_AT[1] + 0.15, STEP_AT[1] + 1.2));
+  const r3a = eIO(span(t, STEP_AT[2] + 0.15, STEP_AT[2] + 1.5));  // claim(K) to vault
+  const r3b = eIO(span(t, STEP_AT[2] + 1.5, STEP_AT[2] + 2.5));   // payout
+  const r4 = eIO(span(t, STEP_AT[3] + 0.15, STEP_AT[3] + 1.7));
+  const locked = t >= STEP_AT[1] + 1.2 && t < STEP_AT[2] + 1.5;
+  const paid = t >= STEP_AT[2] + 1.5;
+  const opened = t >= STEP_AT[3] + 1.7;
+  const vaultGlow = (st[1].on || st[2].on ? 1 : 0.35) * (0.5 + 0.5 * Math.sin(t * 3));
+  const keyK = span(t, STEP_AT[2] + 1.2, STEP_AT[2] + 1.9);
+
+  const node = (x, y, w, h, label, title, glowing = false, vault = false) => `
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${vault ? 36 : 30}" fill="${vault ? '#12301f' : '#0f2218'}" stroke="${vault ? 'rgba(198,236,78,.55)' : 'rgba(255,255,255,.2)'}" stroke-width="2" ${glowing ? `style="filter:drop-shadow(0 0 ${fx(18 + vaultGlow * 30, 0)}px rgba(198,236,78,${fx(0.2 + vaultGlow * 0.3)}))"` : ''}/>
+    <text x="${x + 32}" y="${y + 52}" font-family="JetBrains Mono" font-size="19" letter-spacing="2.4" fill="${MUT2}">${label}</text>
+    <text x="${x + 32}" y="${y + 100}" font-family="Bricolage Grotesque" font-weight="700" font-size="38" letter-spacing="-.5" fill="#fff">${title}</text>`;
+
+  let svg = `<svg width="1100" height="760" viewBox="0 0 1100 760" style="overflow:visible">
+    ${node(40, 270, 220, 200, 'YOU', 'Buyer wallet')}
+    ${node(440, 220, 220, 300, 'PROGRAM', 'Escrow vault', true, true)}
+    ${node(840, 270, 220, 200, 'SOFTWARE', 'Agent')}
+    ${chip(860, 400, 180, 'holds key K', 1)}`;
+
+  // step 1
+  svg += `<g opacity="${fx(gO(0))}">
+      ${route(P.quote, r1, { color: 'rgba(255,255,255,.7)' })}${packet(P.quote, r1)}
+      <text x="550" y="${fx(lerp(52, 56, 0), 0)}" text-anchor="middle" font-family="JetBrains Mono" font-size="22" fill="${MUT}" opacity="${fx(span(r1, 0.2, 0.6))}">signed quote + encrypted result</text>
+    </g>
+    <g opacity="${fx(opened ? 1 : gO(0))}">${chip(52, 400, 196, opened ? 'result opened' : 'encrypted', span(t, STEP_AT[0] + 1.5, STEP_AT[0] + 2.1), { color: opened ? LIME : CREAM, stroke: opened ? 'rgba(198,236,78,.7)' : 'rgba(255,255,255,.2)', bg: opened ? 'rgba(198,236,78,.14)' : 'rgba(255,255,255,.07)', size: 22 })}</g>`;
+  // step 2
+  svg += `<g opacity="${fx(gO(1))}">
+      ${route(P.lock, r2, { color: 'rgba(255,255,255,.7)' })}${packet(P.lock, r2)}
+      <text x="349" y="338" text-anchor="middle" font-family="JetBrains Mono" font-size="21" fill="${MUT}" opacity="${fx(span(r2, 0.2, 0.6))}">price</text>
+      ${chip(460, 335, 180, 'sha256(K)', span(t, STEP_AT[1] + 1.0, STEP_AT[1] + 1.6))}
+    </g>`;
+  // vault status (always visible, switches)
+  const lockK = span(t, STEP_AT[1] + 1.2, STEP_AT[1] + 1.7);
+  if (lockK > 0 && !paid) svg += `<g opacity="${fx(eOut(lockK))}"><g transform="translate(550 ${fx(lerp(500, 460, eOut(lockK)), 0)})"><text x="0" y="0" text-anchor="middle" font-family="JetBrains Mono" font-size="21" letter-spacing="1.5" fill="${LIME}">● LOCKED</text></g>${lockIcon(550, 418, lockK > 0.6, 0.78)}</g>`;
+  if (paid) svg += `<text x="550" y="466" text-anchor="middle" font-family="JetBrains Mono" font-size="21" letter-spacing="1.5" fill="${LIME}" opacity="${fx(eOut(span(t, STEP_AT[2] + 1.5, STEP_AT[2] + 1.9)))}">● PAID OUT</text>`;
+  // step 3
+  svg += `<g opacity="${fx(gO(2))}">
+      ${route(P.claim, r3a, { color: 'rgba(255,255,255,.7)' })}
+      ${keyK < 1 || t < STEP_AT[2] + 1.6 ? keyIcon(...bez(P.claim, r3a), 0.75, r3a > 0.01 && r3a < 0.99 ? 1 : 0, 0) : ''}
+      <text x="780" y="738" text-anchor="middle" font-family="JetBrains Mono" font-size="22" fill="${MUT}" opacity="${fx(span(r3a, 0.2, 0.6))}">claim(K)</text>
+      ${route(P.pay, r3b, { color: LIME, width: 4 })}${packet(P.pay, r3b)}
+      <text x="750" y="338" text-anchor="middle" font-family="JetBrains Mono" font-size="21" fill="${LIME}" opacity="${fx(span(r3b, 0.2, 0.6))}">payout</text>
+    </g>`;
+  // key reveal burst at vault
+  if (t >= STEP_AT[2] + 1.45 && t < STEP_AT[2] + 3.0) {
+    const kb = span(t, STEP_AT[2] + 1.45, STEP_AT[2] + 2.4);
+    const ring = `<circle cx="550" cy="370" r="${fx(lerp(60, 260, eOut(kb)), 0)}" fill="none" stroke="${LIME}" stroke-width="${fx(lerp(5, 0.5, kb), 1)}" opacity="${fx(1 - kb)}"/>`;
+    svg += ring + `<text x="550" y="190" text-anchor="middle" font-family="JetBrains Mono" font-size="21" letter-spacing="1.8" fill="${LIME}" opacity="${fx(eOut(span(t, STEP_AT[2] + 1.6, STEP_AT[2] + 2.0)))}">K REVEALED ONCHAIN</text>`;
+  } else if (t >= STEP_AT[2] + 3.0) {
+    svg += `<text x="550" y="190" text-anchor="middle" font-family="JetBrains Mono" font-size="21" letter-spacing="1.8" fill="${MUT}" opacity=".8">K REVEALED ONCHAIN</text>`;
+  }
+  // step 4
+  svg += `<g opacity="${fx(gO(3))}">
+      ${route(P.key, r4, { color: LIME, width: 4 })}${packet(P.key, r4)}
+      <text x="320" y="738" text-anchor="middle" font-family="JetBrains Mono" font-size="22" fill="${LIME}" opacity="${fx(span(r4, 0.2, 0.6))}">K is public, decrypt</text>
+    </g>`;
+  svg += '</svg>';
+  return svg;
+}
+function sceneProtocol(t) {
+  const a = 12.0;
+  const l = t - a;
+  const head = txt('THE PROTOCOL', { x: 120, y: 176, size: 24, color: LIME, cls: 'mono', ls: '0.2em', o: eOut(span(l, 0.1, 0.6)) });
+  const idx = Math.min(3, Math.max(0, STEP_AT.findIndex((s, i) => t < (STEP_AT[i + 1] ?? 1e9))));
+  let info = '';
+  STEPS.forEach((s, i) => {
+    const a0 = STEP_AT[i], b0 = a0 + STEP_LEN;
+    if (t < a0 - 0.05 || t > b0 + 0.05) return;
+    const inK = eOut(span(t, a0, a0 + 0.7)), outK = i < 3 ? eIO(span(t, b0 - 0.35, b0)) : 0;
+    const op = inK * (1 - outK);
+    const ty = (1 - inK) * 70 - outK * 50;
+    const bl = (1 - inK) * 12 + outK * 8;
+    info += `<div class="abs" style="left:120px;top:240px;width:640px;opacity:${fx(op)};transform:translateY(${fx(ty)}px);filter:blur(${fx(bl, 1)}px)">
+      <div class="disp" style="font-size:230px;line-height:.9;letter-spacing:-.06em;background:linear-gradient(180deg,${LIME},#6f9a1c);-webkit-background-clip:text;color:transparent">${s.n}</div>
+      <div class="disp" style="font-size:112px;margin-top:6px;color:#fff;letter-spacing:-.04em">${s.t}</div>
+      <div style="margin-top:26px;font-size:34px;line-height:1.38;color:${MUT};width:560px;white-space:normal">${s.d}</div>
+    </div>`;
+  });
+  const dots = [0, 1, 2, 3].map((i) => {
+    const on = t >= STEP_AT[i] ? 1 : 0;
+    const fill = t >= STEP_AT[i] && t < STEP_AT[i] + STEP_LEN ? span(t, STEP_AT[i], STEP_AT[i] + STEP_LEN) : (t >= STEP_AT[i] + STEP_LEN ? 1 : 0);
+    return `<div class="abs" style="left:${120 + i * 86}px;top:930px;width:70px;height:6px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden"><div style="width:${fx(fill * 100, 1)}%;height:100%;background:${LIME}"></div></div>`;
+  }).join('');
+  const panelO = eOut(span(l, 0.2, 0.9));
+  const panel = `<div class="abs" style="left:760px;top:150px;width:1100px;height:760px;opacity:${fx(panelO)};transform:translateX(${fx((1 - panelO) * 70)}px)">${diagram(t)}</div>`;
+  const box = `<div class="abs" style="left:716px;top:128px;width:1190px;height:806px;border-radius:44px;background:radial-gradient(700px 400px at 50% 0%, rgba(198,236,78,.08), transparent 70%), #091510;border:1px solid rgba(255,255,255,.1);box-shadow:0 60px 140px -40px rgba(0,0,0,.8);opacity:${fx(panelO)}"></div>`;
+  const cap = txt('Two Solana transactions. No arbiter. Hash proof only.', { x: 1311, y: 954, size: 22, color: MUT2, cls: 'mono', align: 'center', w: 1190, o: panelO });
+  return head + info + dots + box + panel + cap;
+}
+
+// ------------------------------------------------------------------ scene E: real purchase
+const LIVE = {
+  label: "Purchase made by Olivine's own demo wallet from Olivine's own agent.",
+  steps: [
+    { k: 'Quote', d: 'The agent runs the tool and encrypts the result.', ms: 382 },
+    { k: 'Lock', d: 'The price goes into escrow. Nobody can touch it yet.', ms: 1562, sig: 'kmnj7DQ2…QhXWf' },
+    { k: 'Claim', d: 'The agent takes payment and publishes the key onchain.', ms: 1029, sig: '34YzQ52Z…zTBz' },
+    { k: 'Decrypt', d: 'The key opens your result.', ms: 0 },
+  ],
+  program: '2RCNmf…D118FQ', escrow: '4MkoFn…K9hr',
+};
+function sceneLive(t, a) {
+  const l = t - a;
+  const wk = eOut(span(l, 0.1, 0.9));
+  const win = `<div class="abs" style="left:120px;top:150px;width:1080px;height:780px;border-radius:36px;background:linear-gradient(180deg,#0d2117,#091510);border:1px solid rgba(255,255,255,.12);box-shadow:0 60px 140px -30px rgba(0,0,0,.85), 0 0 0 1px rgba(198,236,78,.06);opacity:${fx(wk)};transform:translateY(${fx((1 - wk) * 60)}px)">
+    <div class="abs" style="left:0;top:0;width:100%;height:72px;border-bottom:1px solid rgba(255,255,255,.08)">
+      <div class="abs" style="left:32px;top:28px;display:flex;gap:10px"><i style="width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.18)"></i><i style="width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.18)"></i><i style="width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.18)"></i></div>
+      <div class="abs mono" style="left:130px;top:24px;font-size:22px;color:${LIME};letter-spacing:.06em">settlement · live purchase</div>
+      <div class="abs mono" style="right:32px;top:18px;font-size:19px;color:${LIME};border:1px solid rgba(198,236,78,.5);border-radius:99px;padding:8px 18px;letter-spacing:.14em;background:rgba(198,236,78,.08)">● SOLANA DEVNET</div>
+    </div>`;
+  let rows = '';
+  const tStart = [0.9, 2.2, 3.7, 5.2], dur = [0.9, 1.0, 1.0, 0.7];
+  LIVE.steps.forEach((s, i) => {
+    const y = 108 + i * 140;
+    const rk = eOut(span(l, tStart[i] - 0.3, tStart[i] + 0.3));
+    const running = l >= tStart[i] && l < tStart[i] + dur[i];
+    const done = l >= tStart[i] + dur[i];
+    const dk = eBack(span(l, tStart[i] + dur[i], tStart[i] + dur[i] + 0.4));
+    const msShown = done ? Math.round(s.ms * eOut(span(l, tStart[i] + dur[i], tStart[i] + dur[i] + 0.6))) : 0;
+    const spin = running ? `<svg class="abs" style="left:0;top:0" width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="23" fill="none" stroke="${LIME}" stroke-width="3" stroke-linecap="round" stroke-dasharray="40 110" transform="rotate(${fx(l * 420, 0)} 28 28)"/></svg>` : '';
+    const circ = done
+      ? `<div class="abs" style="left:0;top:0;width:56px;height:56px;border-radius:50%;background:${LIME};transform:scale(${fx(dk, 3)});box-shadow:0 0 ${fx(dk * 30, 0)}px rgba(198,236,78,.5)"><svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="#0a1409" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="m16 29 8 8 17-18" stroke-dasharray="40" stroke-dashoffset="${fx(40 * (1 - span(l, tStart[i] + dur[i] + 0.1, tStart[i] + dur[i] + 0.5)), 1)}"/></svg></div>`
+      : `<div class="abs" style="left:0;top:0;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.18);color:${running ? LIME : MUT2};font:600 22px 'JetBrains Mono';display:flex;align-items:center;justify-content:center">${i + 1}</div>${spin}`;
+    const lineBelow = i < 3 ? `<div class="abs" style="left:27px;top:68px;width:2px;height:${fx(70 * (done ? 1 : 0), 0)}px;background:linear-gradient(${LIME},rgba(198,236,78,.15))"></div>` : '';
+    rows += `<div class="abs" style="left:48px;top:${y}px;width:984px;height:120px;opacity:${fx(rk * (running || done ? 1 : 0.5))};transform:translateX(${fx((1 - rk) * -30)}px)">
+      <div class="abs" style="left:0;top:8px;width:56px;height:56px">${circ}${lineBelow}</div>
+      <div class="abs disp" style="left:90px;top:2px;font-size:44px;color:#fff;letter-spacing:-.025em">${s.k}</div>
+      <div class="abs" style="left:90px;top:58px;font-size:25px;color:${MUT};white-space:nowrap">${s.d}</div>
+      <div class="abs mono" style="right:0;top:6px;font-size:32px;color:${done ? CREAM : MUT2};text-align:right;width:260px">${done && s.ms ? (msShown / 1000).toFixed(1) + 's' : done ? '0.0s' : ''}</div>
+      <div class="abs mono" style="right:0;top:56px;font-size:21px;color:${LIME};text-align:right;width:300px;opacity:${fx(done ? eOut(span(l, tStart[i] + dur[i] + 0.2, tStart[i] + dur[i] + 0.6)) : 0)}">${s.sig ? '↗ ' + s.sig : ''}</div>
+    </div>`;
+  });
+  const resK = eOut(span(l, 6.2, 6.8));
+  const res = `<div class="abs" style="left:48px;top:${108 + 4 * 140 - 8}px;width:984px;height:80px;border-radius:22px;background:rgba(198,236,78,.12);border:1px solid rgba(198,236,78,.5);opacity:${fx(resK)};transform:translateY(${fx((1 - resK) * 22)}px)">
+      <div class="abs mono" style="left:30px;top:24px;font-size:26px;color:${LIME};font-weight:700">✓ Delivered · hash verified · paid $0.01</div>
+    </div>`;
+  const win2 = win + rows + res + '</div>';
+
+  // right column
+  const rk = (a0) => eOut(span(l, a0, a0 + 0.8));
+  const right =
+    txt('This is not', { x: 1290, y: 250, size: 102, cls: 'disp', o: rk(0.5), ty: (1 - rk(0.5)) * 40, blur: (1 - rk(0.5)) * 10 }) +
+    txt('a mockup.', { x: 1290, y: 360, size: 102, cls: 'disp', color: LIME, o: rk(0.7), ty: (1 - rk(0.7)) * 40, blur: (1 - rk(0.7)) * 10 }) +
+    `<div class="abs" style="left:1290px;top:520px;width:560px;font-size:31px;line-height:1.4;color:${MUT};opacity:${fx(rk(1.1))};transform:translateY(${fx((1 - rk(1.1)) * 24)}px)">A real escrow on Solana devnet. Olivine's demo wallet buys a result from Olivine's own agent. Every step is a transaction you can open.</div>` +
+    [['PROGRAM', LIVE.program], ['ESCROW', LIVE.escrow]].map(([k, v], i) => `<div class="abs" style="left:1290px;top:${748 + i * 84}px;opacity:${fx(rk(1.6 + i * 0.2))};transform:translateY(${fx((1 - rk(1.6 + i * 0.2)) * 20)}px)"><span class="mono" style="font-size:19px;letter-spacing:.14em;color:${MUT2};display:inline-block;width:150px">${k}</span><span class="mono" style="font-size:28px;color:${CREAM};background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 20px">${v}</span></div>`).join('');
+  return win2 + right;
+}
+
+// ------------------------------------------------------------------ scene F: honest facts
+function sceneFacts(t, a) {
+  const l = t - a;
+  const head = words([{ s: 'Early,' }, { s: 'capped' }, { s: 'and' }, { s: 'unaudited.' }], { y: 130, size: 100, t: l, t0: 0.05, gap: 0.1, cls: 'disp', ls: '-0.03em' }) +
+    txt('On purpose.', { x: W / 2, y: 250, size: 100, color: LIME, align: 'center', w: 1200, cls: 'disp', o: eOut(span(l, 0.55, 1.2)), ty: (1 - eOut(span(l, 0.55, 1.2))) * 40, blur: (1 - eOut(span(l, 0.55, 1.2))) * 10 });
+  const facts = [['0', 'protocol fee'], ['$50', 'cap per escrow'], ['30s–7d', 'deadline range'], ['MIT', 'open source']];
+  const CW = 390, G = 36, x0 = (W - (4 * CW + 3 * G)) / 2;
+  const cards = facts.map(([n, s], i) => {
+    const k = eOut(span(l, 1.1 + i * 0.14, 1.9 + i * 0.14));
+    return `<div class="abs" style="left:${x0 + i * (CW + G)}px;top:${470 + (1 - k) * 80}px;width:${CW}px;height:300px;border-radius:36px;background:linear-gradient(160deg,#f7f4ea,#ebe7d8);box-shadow:0 40px 90px -30px rgba(0,0,0,.6);opacity:${fx(k)}">
+      <div class="abs disp" style="left:40px;top:60px;font-size:${n.length > 4 ? 92 : 128}px;color:#0f1a14;letter-spacing:-.05em">${n}</div>
+      <div class="abs mono" style="left:42px;top:226px;font-size:23px;color:#5b6b60;letter-spacing:.06em">${s}</div></div>`;
+  }).join('');
+  const foot = txt('No arbiter · hash proof only · wallets and amounts are public', { x: W / 2, y: 860, size: 28, color: MUT, align: 'center', w: 1500, cls: 'mono', o: eOut(span(l, 2.4, 3.1)), ty: (1 - eOut(span(l, 2.4, 3.1))) * 16 });
+  return head + cards + foot;
+}
+
+// ------------------------------------------------------------------ scene G: end card
+function sceneEnd(t, a) {
+  const l = t - a;
+  const k = span(l, 0.1, 1.4);
+  const float = Math.sin(l * 1.3) * 5;
+  const halo = `<div class="abs" style="left:${W / 2 - 400}px;top:${40}px;width:800px;height:800px;border-radius:50%;background:radial-gradient(circle, rgba(198,236,78,.18), transparent 62%);opacity:${fx(eOut(k))}"></div>`;
+  const gem = `<div class="abs" style="left:${W / 2 - 115}px;top:${150 + float}px;width:230px;height:230px;filter:drop-shadow(0 24px 50px rgba(134,173,31,.4))">${gemSvg('eg', 230, k, span(l, 1.2, 2.0))}</div>`;
+  const u = eOut(span(l, 0.6, 1.4));
+  const url = txt('olivinepay.com', { x: W / 2, y: 430, size: 164, align: 'center', w: 1700, cls: 'disp', o: u, ty: (1 - u) * 50, blur: (1 - u) * 12 });
+  const tag = words([{ s: 'No delivery,' }, { s: 'no charge.', c: LIME }], { y: 630, size: 64, t: l, t0: 1.1, gap: 0.14, cls: 'disp', ls: '-0.025em' });
+  const links = txt('x.com/olivineagents  ·  github.com/Olivine-Agents/olivine', { x: W / 2, y: 770, size: 30, color: MUT, align: 'center', w: 1500, cls: 'mono', o: eOut(span(l, 1.6, 2.2)) });
+  const ca = CA ? `<div class="abs mono" style="left:${W / 2 - 520}px;top:850px;width:1040px;text-align:center;opacity:${fx(eOut(span(l, 2.2, 2.9)))}"><span style="font-size:20px;letter-spacing:.2em;color:${MUT2}">CA</span><span style="margin-left:18px;font-size:30px;color:${LIME};background:rgba(198,236,78,.1);border:1px solid rgba(198,236,78,.45);border-radius:16px;padding:12px 24px">${CA}</span></div>` : '';
+  return halo + gem + url + tag + links + ca;
+}
+
+// ------------------------------------------------------------------ timeline + chrome
+const END_T = CA ? 45.0 : 42.0;
+window.DURATION = END_T;
+window.render = (t) => {
+  let h = background(t);
+  h += scene(t, 0, 4.2, sceneHook(t), { fin: 0.01, fout: 0.55 });
+  h += scene(t, 3.7, 8.4, sceneTitle(t, 3.7), { fin: 0.6, fout: 0.6 });
+  h += scene(t, 7.9, 12.5, sceneProblem(t, 7.9), { fin: 0.6, fout: 0.6 });
+  h += scene(t, 12.0, 26.6, sceneProtocol(t), { fin: 0.7, fout: 0.7 });
+  h += scene(t, 26.1, 34.3, sceneLive(t, 26.4), { fin: 0.6, fout: 0.6 });
+  h += scene(t, 33.8, 38.6, sceneFacts(t, 34.0), { fin: 0.6, fout: 0.6 });
+  h += scene(t, 38.1, END_T, sceneEnd(t, 38.3), { fin: 0.7, fout: 0.01 });
+  // persistent chrome: logo top-left after the intro, progress bar at the bottom
+  const co = eOut(span(t, 4.4, 5.0)) * (1 - eOut(span(t, 38.0, 38.5)));
+  h += `<div class="abs" style="left:64px;top:44px;display:flex;align-items:center;gap:14px;opacity:${fx(co)}">${miniGem(38)}<span class="disp" style="font-size:30px;color:#fff;letter-spacing:-.03em">Olivine</span></div>`;
+  h += `<div class="abs mono" style="right:64px;top:54px;font-size:19px;letter-spacing:.18em;color:${MUT2};opacity:${fx(co)}">PAY-ON-DELIVERY ESCROW · SOLANA</div>`;
+  h += `<div class="abs" style="left:0;bottom:0;width:${fx(W * clamp(t / END_T), 1)}px;height:4px;background:linear-gradient(90deg,${LIME_D},${LIME})"></div>`;
+  h += vignette;
+  document.getElementById('stage').innerHTML = h;
+};
+window.ready = document.fonts.ready.then(() => Promise.all([
+  document.fonts.load("800 100px 'Bricolage Grotesque'"), document.fonts.load("700 38px 'Bricolage Grotesque'"),
+  document.fonts.load("400 30px 'Inter Tight'"), document.fonts.load("400 30px 'JetBrains Mono'"), document.fonts.load("700 30px 'JetBrains Mono'"),
+])).then(() => true);
+render(0);
+</script>
+</body>
+</html>

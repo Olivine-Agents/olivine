@@ -35,12 +35,6 @@ jobs:
       - name: Build SBF
         run: cargo build-sbf --arch v3 --manifest-path program/Cargo.toml --sbf-out-dir target/deploy
 
-      - name: Diagnose ELF
-        run: |
-          cargo build-sbf --help | grep -i -B1 -A3 'arch' || true
-          readelf -h target/deploy/olivine.so | grep -i -E 'machine|flags' || true
-          cargo build-sbf --version || true
-
       - name: Show artifact
         run: |
           ls -l target/deploy
