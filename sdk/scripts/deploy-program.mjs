@@ -25,7 +25,9 @@ const upgrade = process.argv.includes("--upgrade");
 const soPath = new URL("../../target/deploy/olivine.so", import.meta.url);
 const programKeyPath = new URL("../../keys/program-devnet.json", import.meta.url);
 const KEYS = new URL("../.devnet-keys.json", import.meta.url);
-const RPC = process.env.DEVNET_RPC ?? "https://api.devnet.solana.com";
+const devVars = new URL("../../worker/.dev.vars", import.meta.url);
+const heliusKey = existsSync(devVars) && readFileSync(devVars, "utf8").match(/^HELIUS_API_KEY=(.+)$/m)?.[1]?.trim().replace(/^["']|["']$/g, "");
+const RPC = process.env.DEVNET_RPC ?? (heliusKey ? `https://devnet.helius-rpc.com/?api-key=${heliusKey}` : "https://api.devnet.solana.com");
 const rpc = createSolanaRpc(RPC);
 const send = createPollingSender({ rpc, timeoutMs: 60_000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -82,27 +84,32 @@ const withRetry = async (fn, label) => {
 };
 
 // 1. buffer
-const { generateKeyPairSigner } = await import("@solana/kit");
-const buffer = await generateKeyPairSigner();
-await withRetry(
-  () =>
-    send(
-      [
-        getCreateAccountInstruction({ payer: deployer, newAccount: buffer, lamports: bufferRent, space: BUFFER_META + so.length, programAddress: LOADER_V3_PROGRAM_ADDRESS }),
-        getInitializeBufferInstruction({ sourceAccount: buffer.address, bufferAuthority: deployer.address }),
-      ],
-      deployer,
-    ),
-  "buffer",
-);
-console.log("buffer", buffer.address);
+// The buffer seed is stored so an interrupted run resumes instead of stranding rent in a lost buffer.
+store.buffer ??= Buffer.from(randomBytes(32)).toString("hex");
+writeFileSync(KEYS, JSON.stringify(store, null, 2));
+const buffer = await createKeyPairSignerFromPrivateKeyBytes(Uint8Array.from(Buffer.from(store.buffer, "hex")));
+const existing = (await rpc.getAccountInfo(buffer.address, { encoding: "base64" }).send()).value;
+if (!existing) {
+  await withRetry(
+    () =>
+      send(
+        [
+          getCreateAccountInstruction({ payer: deployer, newAccount: buffer, lamports: bufferRent, space: BUFFER_META + so.length, programAddress: LOADER_V3_PROGRAM_ADDRESS }),
+          getInitializeBufferInstruction({ sourceAccount: buffer.address, bufferAuthority: deployer.address }),
+        ],
+        deployer,
+      ),
+    "buffer",
+  );
+}
+console.log(existing ? "resuming buffer" : "buffer", buffer.address);
 
 // 2. write in chunks, a few in parallel
 const CHUNK = 900;
 const jobs = [];
 for (let off = 0; off < so.length; off += CHUNK) jobs.push(off);
 let done = 0;
-const PAR = 6;
+const PAR = 4;
 async function worker() {
   while (jobs.length) {
     const off = jobs.shift();
@@ -146,5 +153,7 @@ if (upgrade) {
   );
 }
 console.log(upgrade ? "upgraded" : "deployed", programSigner.address, sig);
+delete store.buffer;
+writeFileSync(KEYS, JSON.stringify(store, null, 2));
 const info = await rpc.getAccountInfo(programSigner.address, { encoding: "base64" }).send();
 console.log("executable:", info.value?.executable);
