@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Olivine">
+  <defs>
+    <linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3f59b"/><stop offset="1" stop-color="#b4d35a"/></linearGradient>
+    <linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b4d35a"/><stop offset="1" stop-color="#86a834"/></linearGradient>
+    <linearGradient id="r" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb23c"/><stop offset="1" stop-color="#5d7c22"/></linearGradient>
+    <linearGradient id="p1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9dbf45"/><stop offset="1" stop-color="#56741f"/></linearGradient>
+    <linearGradient id="p2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c9f2e"/><stop offset="1" stop-color="#3f5a16"/></linearGradient>
+    <linearGradient id="p3" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f7f25"/><stop offset="1" stop-color="#34480f"/></linearGradient>
+  </defs>
+  <g stroke="#0c0f0b" stroke-width="1.1" stroke-linejoin="round">
+    <path d="M10 24 22 8 26 24z" fill="url(#l)"/>
+    <path d="M22 8h20l-4 16H26z" fill="url(#t)"/>
+    <path d="M42 8 54 24H38z" fill="url(#r)"/>
+    <path d="M10 24h16L32 58z" fill="url(#p1)"/>
+    <path d="M26 24h12L32 58z" fill="url(#p2)"/>
+    <path d="M38 24h16L32 58z" fill="url(#p3)"/>
+  </g>
+</svg>

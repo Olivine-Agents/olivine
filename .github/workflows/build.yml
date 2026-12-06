@@ -1,0 +1,48 @@
+name: build-program
+
+on:
+  push:
+    branches: [main]
+    paths: ["program/**", "Cargo.toml", ".github/workflows/build.yml"]
+  pull_request:
+    paths: ["program/**", "Cargo.toml"]
+  workflow_dispatch:
+
+env:
+  SOLANA_VERSION: v3.1.10
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.toml', '**/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      - name: Install Solana toolchain
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/${SOLANA_VERSION}/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      - name: Build SBF
+        run: cargo build-sbf --manifest-path program/Cargo.toml --sbf-out-dir target/deploy
+
+      - name: Show artifact
+        run: |
+          ls -l target/deploy
+          sha256sum target/deploy/olivine.so
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olivine-program
+          path: target/deploy/olivine.so
+          if-no-files-found: error

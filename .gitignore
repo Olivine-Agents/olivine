@@ -1,0 +1,9 @@
+node_modules/
+target/
+keys/
+*.dev.vars
+.dev.vars
+.wrangler/
+.devnet-keys.json
+.env
+*.log

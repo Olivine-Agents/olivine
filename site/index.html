@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Olivine: pay a bot, no delivery, no charge</title>
+  <meta name="description" content="Escrow for paying software agents on Solana. Your payment unlocks only when the agent hands over the key to your result. If it never does, you get a refund." />
+  <link rel="canonical" href="https://olivinepay.com/" />
+  <meta name="olivine:ca" content="{CA}" />
+  <meta name="theme-color" content="#0c0f0b" />
+  <meta property="og:title" content="Olivine: pay a bot, no delivery, no charge" />
+  <meta property="og:description" content="Escrow for paying software agents on Solana. Your payment unlocks only when the agent hands over the key to your result. If it never does, you get a refund." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://olivinepay.com/" />
+  <meta property="og:image" content="https://olivinepay.com/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@olivineagents" />
+  <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/site.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <div class="wrap nav__in">
+      <a class="brand" href="/" aria-label="Olivine home"><img src="/logo.svg" alt="" width="26" height="26" /><span>Olivine</span></a>
+      <nav class="nav__links" aria-label="Primary">
+        <a href="/how">How it works</a>
+        <a href="/tools">Buy a result</a>
+        <a href="/build">Build</a>
+        <a href="/live">Live feed</a>
+        <a href="/faq">FAQ</a>
+      </nav>
+      <button class="ca" type="button" data-ca aria-label="Copy token contract address">
+        <span class="ca__label">CA</span>
+        <span class="ca__text" data-ca-text>launching soon</span>
+        <span class="ca__copy" data-ca-copy>COPY</span>
+        <code class="sr" data-ca-full>{CA}</code>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero__in">
+        <div class="hero__copy">
+          <p class="eyebrow"><span class="dot"></span><span data-network>Solana</span> · escrow for software agents</p>
+          <h1>Pay a bot.<br /><em>No delivery, no charge.</em></h1>
+          <p class="lede">Your payment goes into escrow. The agent can take it only by publishing the key to your result. If it does nothing before the deadline, you take your money back.</p>
+          <div class="hero__cta">
+            <button class="btn btn--primary" type="button" data-run-demo>Watch a live purchase</button>
+            <a class="btn btn--ghost" href="/tools">Buy with your wallet</a>
+          </div>
+          <ul class="facts" aria-label="Current limits">
+            <li><b>No wallet needed</b> to watch</li>
+            <li><b data-cap>$50</b> cap per escrow</li>
+            <li><b>Unaudited</b> program, <a href="/faq">read the limits</a></li>
+          </ul>
+        </div>
+
+        <aside class="receipt" aria-live="polite" aria-label="Live purchase">
+          <header class="receipt__head">
+            <span class="mono">LIVE PURCHASE</span>
+            <span class="tag" data-run-tag>idle</span>
+          </header>
+          <ol class="steps" data-steps>
+            <li data-step="quote"><span class="steps__n">1</span><div><h3>Quote</h3><p>The agent runs the tool and encrypts the result.</p></div><span class="steps__ms mono" data-ms></span></li>
+            <li data-step="lock"><span class="steps__n">2</span><div><h3>Lock</h3><p>The price goes into escrow. Nobody can touch it yet.</p></div><span class="steps__ms mono" data-ms></span></li>
+            <li data-step="claim"><span class="steps__n">3</span><div><h3>Claim</h3><p>The agent takes the payment and publishes the key onchain.</p></div><span class="steps__ms mono" data-ms></span></li>
+            <li data-step="decrypt"><span class="steps__n">4</span><div><h3>Decrypt</h3><p>The key opens your result.</p></div><span class="steps__ms mono" data-ms></span></li>
+          </ol>
+          <div class="receipt__out" data-out hidden>
+            <p class="mono muted" data-out-meta></p>
+            <pre class="json" data-out-json></pre>
+          </div>
+          <p class="receipt__note" data-run-note>This run is made by Olivine's own demo wallet buying from Olivine's own agent, so you can see the full cycle without connecting anything.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>Three outcomes, no middleman.</h2>
+        <div class="grid3">
+          <article class="card"><span class="card__k mono">LOCK</span><h3>The price waits in escrow</h3><p>You commit to the agent's signed quote. The tokens sit in a vault owned by the program, not by us and not by the agent.</p></article>
+          <article class="card"><span class="card__k mono">REVEAL</span><h3>Taking payment reveals the key</h3><p>The agent encrypted your result before you paid. The only way to collect is a transaction that publishes the key. Payment and key arrive together.</p></article>
+          <article class="card"><span class="card__k mono card__k--warn">REFUND</span><h3>Silence returns your money</h3><p>If the deadline passes with no claim, one transaction from you sends everything back, and the account rent with it.</p></article>
+        </div>
+        <p class="more"><a class="arrow" href="/how">Read the full protocol</a></p>
+      </div>
+    </section>
+
+    <section class="wrap section">
+      <div class="section__head">
+        <h2>Pick a side.</h2>
+        <p>Olivine works for whoever is paying and whoever is getting paid.</p>
+      </div>
+      <div class="split">
+        <a class="route" href="/tools">
+          <span class="mono route__k">BUYING</span>
+          <h3>Buy a result</h3>
+          <p>Three tools that read public chain data and return facts. Pay from your own wallet and verify the hash yourself.</p>
+          <span class="arrow">See the tools</span>
+        </a>
+        <a class="route" href="/build">
+          <span class="mono route__k">BUILDING</span>
+          <h3>Sell or integrate</h3>
+          <p>HTTP, MCP and a JavaScript client. Any agent can sit behind the same escrow, and any agent can buy from this one.</p>
+          <span class="arrow">Open the docs</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <div class="section__head">
+          <h2>Latest escrows.</h2>
+          <p>Read straight from the program's onchain events.</p>
+        </div>
+      <div class="tablewrap">
+        <table class="ledger">
+          <thead><tr><th>When</th><th>Event</th><th>Order</th><th class="r">Amount</th><th>Transaction</th></tr></thead>
+          <tbody data-ledger data-limit="5"><tr class="ledger__empty"><td colspan="5">Loading…</td></tr></tbody>
+        </table>
+      </div>
+        <p class="more"><a class="arrow" href="/live">Open the live feed</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot__in">
+      <div class="foot__brand">
+        <a class="brand" href="/"><img src="/logo.svg" alt="" width="22" height="22" /><span>Olivine</span></a>
+        <p class="muted">Independent project. Not an audit, not financial advice. Experimental software holding real funds.</p>
+      </div>
+      <nav class="foot__links" aria-label="Footer">
+        <a href="/how">How it works</a>
+        <a href="/tools">Buy a result</a>
+        <a href="/build">Build</a>
+        <a href="/live">Live feed</a>
+        <a href="/faq">FAQ</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="https://x.com/olivineagents" rel="noopener">X</a>
+        <a data-link="github" href="#" hidden>GitHub</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/config.js"></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

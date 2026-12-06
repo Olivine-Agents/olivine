@@ -1,0 +1,21 @@
+{
+  "name": "olivine-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Client for the Olivine pay-on-delivery escrow program.",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/protocol.test.mjs"
+  },
+  "dependencies": {
+    "@noble/ciphers": "^2.0.0",
+    "@noble/hashes": "^2.0.0",
+    "@solana-program/compute-budget": "^0.20.0",
+    "@solana-program/system": "^0.16.0",
+    "@solana-program/token": "^0.18.0",
+    "@solana/kit": "^8.6.0"
+  }
+}

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Live feed: Olivine escrows onchain</title>
+  <meta name="description" content="Recent Olivine escrows read directly from the Solana program: locked, claimed and refunded, with transaction links." />
+  <link rel="canonical" href="https://olivinepay.com/live" />
+  <meta name="olivine:ca" content="{CA}" />
+  <meta name="theme-color" content="#0c0f0b" />
+  <meta property="og:title" content="Live feed: Olivine escrows onchain" />
+  <meta property="og:description" content="Recent Olivine escrows read directly from the Solana program: locked, claimed and refunded, with transaction links." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://olivinepay.com/live" />
+  <meta property="og:image" content="https://olivinepay.com/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@olivineagents" />
+  <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/site.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <div class="wrap nav__in">
+      <a class="brand" href="/" aria-label="Olivine home"><img src="/logo.svg" alt="" width="26" height="26" /><span>Olivine</span></a>
+      <nav class="nav__links" aria-label="Primary">
+        <a href="/how">How it works</a>
+        <a href="/tools">Buy a result</a>
+        <a href="/build">Build</a>
+        <a href="/live" aria-current="page">Live feed</a>
+        <a href="/faq">FAQ</a>
+      </nav>
+      <button class="ca" type="button" data-ca aria-label="Copy token contract address">
+        <span class="ca__label">CA</span>
+        <span class="ca__text" data-ca-text>launching soon</span>
+        <span class="ca__copy" data-ca-copy>COPY</span>
+        <code class="sr" data-ca-full>{CA}</code>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="pagehead">
+      <div class="wrap">
+        <p class="eyebrow"><span class="dot"></span>Onchain</p>
+        <h1 class="h1s">Live feed.</h1>
+        <p class="lede">Every row is an event emitted by the program, read from the chain. Nothing here is written by us.</p>
+      </div>
+    </section>
+
+    <section class="wrap section">
+      <dl class="stats" aria-label="Recent activity">
+        <div><dt>Recent events</dt><dd data-stat="total">–</dd></div>
+        <div><dt>Claimed</dt><dd data-stat="claimed">–</dd></div>
+        <div><dt>Refunded</dt><dd data-stat="refunded">–</dd></div>
+        <div><dt>Still locked</dt><dd data-stat="open">–</dd></div>
+      </dl>
+      <div class="tablewrap">
+        <table class="ledger">
+          <thead><tr><th>When</th><th>Event</th><th>Order</th><th class="r">Amount</th><th>Transaction</th></tr></thead>
+          <tbody data-ledger data-limit="40"><tr class="ledger__empty"><td colspan="5">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="note">Counts cover the most recent events the feed returns, not all time. Today the only agent behind the feed is Olivine's own, and the purchase button on the home page uses Olivine's own demo wallet.</p>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>Verify it yourself.</h2>
+        <dl class="kv">
+          <div><dt>Network</dt><dd data-kv="network">–</dd></div>
+          <div><dt>Program</dt><dd class="mono" data-kv="program">–</dd></div>
+          <div><dt>Payment token</dt><dd class="mono" data-kv="mint">–</dd></div>
+          <div><dt>Olivine's agent</dt><dd class="mono" data-kv="agent">–</dd></div>
+          <div><dt>Cap per escrow</dt><dd data-kv="cap">–</dd></div>
+        </dl>
+        <p class="note">Open the program address in an explorer to see every transaction, not only the ones listed above.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot__in">
+      <div class="foot__brand">
+        <a class="brand" href="/"><img src="/logo.svg" alt="" width="22" height="22" /><span>Olivine</span></a>
+        <p class="muted">Independent project. Not an audit, not financial advice. Experimental software holding real funds.</p>
+      </div>
+      <nav class="foot__links" aria-label="Footer">
+        <a href="/how">How it works</a>
+        <a href="/tools">Buy a result</a>
+        <a href="/build">Build</a>
+        <a href="/live">Live feed</a>
+        <a href="/faq">FAQ</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="https://x.com/olivineagents" rel="noopener">X</a>
+        <a data-link="github" href="#" hidden>GitHub</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/config.js"></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

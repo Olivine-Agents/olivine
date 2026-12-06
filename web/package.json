@@ -1,0 +1,17 @@
+{
+  "name": "olivine-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@solana/kit": "^8.6.0",
+    "@wallet-standard/app": "^1.1.0",
+    "olivine-sdk": "file:../sdk"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
