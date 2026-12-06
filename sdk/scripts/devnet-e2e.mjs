@@ -10,7 +10,7 @@ import {
   lamports,
 } from "@solana/kit";
 import { getInitializeMint2Instruction, getMintSize, getMintToInstruction, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
-import { getCreateAccountInstruction } from "@solana-program/system";
+import { getCreateAccountInstruction, getTransferSolInstruction } from "@solana-program/system";
 import {
   PROGRAM_ID,
   ata,
@@ -33,9 +33,10 @@ import {
 } from "../src/index.mjs";
 
 const root = new URL("../../", import.meta.url);
-const vars = existsSync(new URL(".dev.vars", root))
+const varsFile = [new URL("worker/.dev.vars", root), new URL(".dev.vars", root)].find((u) => existsSync(u));
+const vars = varsFile
   ? Object.fromEntries(
-      readFileSync(new URL(".dev.vars", root), "utf8")
+      readFileSync(varsFile, "utf8")
         .split(/\r?\n/)
         .map((l) => l.match(/^\s*([A-Z0-9_]+)\s*=\s*"?([^"]*)"?\s*$/))
         .filter(Boolean)
@@ -88,11 +89,23 @@ async function expectFail(fn, label) {
 async function ensureSol(signer, min) {
   const bal = async () => (await rpc.getBalance(signer.address, { commitment: "confirmed" }).send()).value;
   if ((await bal()) >= min) return;
-  try {
-    await rpc.requestAirdrop(signer.address, lamports(1_000_000_000n)).send();
-    for (let i = 0; i < 30 && (await bal()) < min; i++) await sleep(2000);
-  } catch (e) {
-    log(`  airdrop failed for ${signer.address}: ${e.message}`);
+  // The public faucets are rate limited, so top up from the deployer wallet when it has the SOL.
+  if (store.deployer) {
+    const deployer = await createKeyPairSignerFromPrivateKeyBytes(Uint8Array.from(Buffer.from(store.deployer, "hex")));
+    const need = min - (await bal());
+    const have = (await rpc.getBalance(deployer.address, { commitment: "confirmed" }).send()).value;
+    if (have > need + 20_000_000n) {
+      await send([getTransferSolInstruction({ source: deployer, destination: signer.address, amount: need })], deployer);
+      log(`  funded ${signer.address} with ${Number(need) / 1e9} SOL from the deployer`);
+    }
+  }
+  if ((await bal()) < min) {
+    try {
+      await rpc.requestAirdrop(signer.address, lamports(1_000_000_000n)).send();
+      for (let i = 0; i < 30 && (await bal()) < min; i++) await sleep(2000);
+    } catch (e) {
+      log(`  airdrop failed for ${signer.address}: ${e.message}`);
+    }
   }
   if ((await bal()) < min) {
     log(`Fund ${signer.address} with >= ${Number(min) / 1e9} devnet SOL (https://faucet.solana.com) and rerun.`);
