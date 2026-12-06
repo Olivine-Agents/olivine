@@ -25,7 +25,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-v0arch-${{ runner.os }}-${{ hashFiles('**/Cargo.toml', '**/Cargo.lock') }}
+          key: cargo-v3arch-${{ runner.os }}-${{ hashFiles('**/Cargo.toml', '**/Cargo.lock') }}
 
       - name: Install Solana toolchain
         run: |
@@ -33,7 +33,7 @@ jobs:
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
 
       - name: Build SBF
-        run: cargo build-sbf --arch v0 --manifest-path program/Cargo.toml --sbf-out-dir target/deploy
+        run: cargo build-sbf --arch v3 --manifest-path program/Cargo.toml --sbf-out-dir target/deploy
 
       - name: Diagnose ELF
         run: |
