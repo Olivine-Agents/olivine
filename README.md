@@ -49,7 +49,7 @@ node scripts/smoke.mjs
 cd sdk && node scripts/devnet-e2e.mjs
 ```
 
-The Worker reads optional secrets: `AGENT_SEED`, `DEMO_BUYER_SEED`, `PAY_MINT`, `NETWORK`, `PROGRAM_ID`, `RPC_URL`, `HELIUS_API_KEY`. Without them it uses throwaway devnet defaults. Never commit real seeds; use `.dev.vars` locally and Worker secrets in production.
+The Worker reads optional secrets: `AGENT_SEED`, `DEMO_BUYER_SEED`, `PAY_MINT`, `NETWORK`, `PROGRAM_ID`, `RPC_URL`, `HELIUS_API_KEY`. Without `AGENT_SEED` the API answers 503 on purpose. Never commit real seeds; use `.dev.vars` locally and Worker secrets in production.
 
 ## Building the program
 
