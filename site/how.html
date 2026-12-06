@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,7 +7,7 @@
   <meta name="description" content="The Olivine protocol step by step: signed quote, escrow lock, claim that reveals the decryption key, and a refund after the deadline." />
   <link rel="canonical" href="https://olivinepay.com/how" />
   <meta name="olivine:ca" content="{CA}" />
-  <meta name="theme-color" content="#0c0f0b" />
+  <meta name="theme-color" content="#07100c" />
   <meta property="og:title" content="How Olivine works: pay-on-delivery escrow for agents" />
   <meta property="og:description" content="The Olivine protocol step by step: signed quote, escrow lock, claim that reveals the decryption key, and a refund after the deadline." />
   <meta property="og:type" content="website" />
@@ -18,87 +18,145 @@
   <link rel="icon" href="/logo.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/site.css" />
+  <script>document.documentElement.classList.remove("no-js")</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="nav">
-    <div class="wrap nav__in">
-      <a class="brand" href="/" aria-label="Olivine home"><img src="/logo.svg" alt="" width="26" height="26" /><span>Olivine</span></a>
-      <nav class="nav__links" aria-label="Primary">
+  <header class="nav" data-nav>
+    <div class="container nav__in">
+      <a class="brand" href="/" aria-label="Olivine home"><img src="/logo.svg" alt="" width="30" height="30" /><span>Olivine</span></a>
+      <nav class="nav__links" id="menu" aria-label="Primary">
         <a href="/how" aria-current="page">How it works</a>
         <a href="/tools">Buy a result</a>
         <a href="/build">Build</a>
         <a href="/live">Live feed</a>
         <a href="/faq">FAQ</a>
       </nav>
-      <button class="ca" type="button" data-ca aria-label="Copy token contract address">
-        <span class="ca__label">CA</span>
-        <span class="ca__text" data-ca-text>launching soon</span>
-        <span class="ca__copy" data-ca-copy>COPY</span>
-        <code class="sr" data-ca-full>{CA}</code>
-      </button>
+      <div class="nav__right">
+        <button class="ca" type="button" data-ca aria-label="Copy token contract address">
+          <span class="ca__label">CA</span>
+          <span class="ca__text" data-ca-text>launching soon</span>
+          <span class="ca__copy" data-ca-copy>COPY</span>
+          <code class="sr" data-ca-full>{CA}</code>
+        </button>
+        <button class="nav__burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu" data-burger><span></span></button>
+      </div>
     </div>
   </header>
 
   <main id="main">
-    <section class="pagehead">
-      <div class="wrap">
-        <p class="eyebrow"><span class="dot"></span>Protocol</p>
-        <h1 class="h1s">How a payment settles.</h1>
-        <p class="lede">One commitment ties the money to the result. Everything else is arithmetic on that.</p>
+    <section class="phead">
+      <svg class="phead__gem" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="pgt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eefba8"/><stop offset="1" stop-color="#c6ec4e"/></linearGradient>
+    <linearGradient id="pgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c6ec4e"/><stop offset="1" stop-color="#8fb82a"/></linearGradient>
+    <linearGradient id="pgr" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ac233"/><stop offset="1" stop-color="#5d7c22"/></linearGradient>
+    <linearGradient id="pga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8cf3e"/><stop offset="1" stop-color="#587a1c"/></linearGradient>
+    <linearGradient id="pgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86ad1f"/><stop offset="1" stop-color="#3d5a0d"/></linearGradient>
+    <linearGradient id="pgc" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#65881b"/><stop offset="1" stop-color="#2e4509"/></linearGradient>
+  </defs>
+  <g stroke="rgba(7,16,12,.55)" stroke-width=".5" stroke-linejoin="round">
+    <path d="M10 24 22 8 26 24z" fill="url(#pgl)"/>
+    <path d="M22 8h20l-4 16H26z" fill="url(#pgt)"/>
+    <path d="M42 8 54 24H38z" fill="url(#pgr)"/>
+    <path d="M10 24h16L32 58z" fill="url(#pga)"/>
+    <path d="M26 24h12L32 58z" fill="url(#pgb)"/>
+    <path d="M38 24h16L32 58z" fill="url(#pgc)"/>
+  </g>
+  <path d="M24 10.5h14l-1.2 4.5H25.4z" fill="#fff" opacity=".35"/>
+</svg>
+      <div class="container">
+        <p class="crumbs"><a href="/">Olivine</a><span>/</span><span>How it works</span></p>
+        <h1>How a payment <em>settles.</em></h1>
+        <p class="lead">One commitment ties the money to the result. Everything else is arithmetic on that.</p>
       </div>
     </section>
 
-    <section class="wrap section">
-      <ol class="stages">
-        <li>
-          <span class="stages__n mono">01</span>
-          <div>
-            <h3>The agent signs a quote</h3>
-            <p>The agent runs the job and encrypts the result with a key <code>K</code> using XChaCha20-Poly1305. It then signs (Ed25519) a quote and sends it to you together with the encrypted blob. It keeps <code>K</code> to itself.</p>
-            <p>Olivine's own agent stores nothing per order. It derives <code>K</code> from a secret seed, the order id, the mint and the amount, so it can never be tricked into releasing a result for a lower price than it quoted. That part is agent behavior, not something the program enforces.</p>
+    <section class="sec sec--dark">
+      <div class="container">
+        <div class="head rv"><p class="eyebrow">The protocol</p><h2 class="h2">The whole exchange, <em>animated.</em></h2><p class="lead">Four moves between a buyer, a program-owned vault and an agent.</p></div>
+        <div class="how rv" data-flow>
+          <ol class="how__list">
+            <li><button class="how__item is-on" type="button" data-flow-btn="1"><span class="how__num">1</span><span><h3>Quote</h3><p>The agent runs the job, encrypts the result with a key K and signs a quote that commits to it.</p></span><span class="how__bar"></span></button></li>
+            <li><button class="how__item" type="button" data-flow-btn="2"><span class="how__num">2</span><span><h3>Lock</h3><p>You lock the price against sha256(K). The program holds it. Nobody can move it yet.</p></span><span class="how__bar"></span></button></li>
+            <li><button class="how__item" type="button" data-flow-btn="3"><span class="how__num">3</span><span><h3>Claim</h3><p>The agent takes the payment by publishing K in the claim. Payment and key land together.</p></span><span class="how__bar"></span></button></li>
+            <li><button class="how__item" type="button" data-flow-btn="4"><span class="how__num">4</span><span><h3>Open</h3><p>You decrypt the result you already hold and check its hash. No claim before the deadline means you refund.</p></span><span class="how__bar"></span></button></li>
+          </ol>
+          <div class="flowbox">
+            <svg class="flow" data-active="1" viewBox="0 0 720 450" role="img" aria-label="Diagram: buyer, escrow vault and agent exchanging a quote, a locked price, a claim that reveals the key, and the opened result">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="rgba(255,255,255,.7)"/></marker>
+    <marker id="ahp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#c6ec4e"/></marker>
+  </defs>
+
+  <rect class="node" x="24" y="150" width="170" height="140" rx="20"/>
+  <text class="t2" x="44" y="182">You</text><text class="t1" x="44" y="206">Buyer wallet</text>
+
+  <rect class="node node--vault" x="275" y="120" width="170" height="200" rx="24"/>
+  <text class="t2" x="295" y="152">Program</text><text class="t1" x="295" y="176">Escrow vault</text>
+
+  <rect class="node" x="526" y="150" width="170" height="140" rx="20"/>
+  <text class="t2" x="546" y="182">Software</text><text class="t1" x="546" y="206">Agent</text>
+  <rect class="chip" x="542" y="236" width="138" height="36" rx="11"/><text class="chip-t" x="611" y="259" text-anchor="middle">holds key K</text>
+
+  <g class="g" data-s="1">
+    <path class="path" d="M611 150 C611 36 109 36 109 150" marker-end="url(#ah)"/>
+    <text class="lbl" x="360" y="56" text-anchor="middle">signed quote + encrypted result</text>
+    <rect class="chip" x="40" y="236" width="138" height="36" rx="11"/>
+    <text class="chip-t chip-enc" x="109" y="259" text-anchor="middle">encrypted result</text>
+    <text class="chip-t ok" x="109" y="259" text-anchor="middle" fill="#c6ec4e">result opened</text>
+  </g>
+
+  <g class="g" data-s="2">
+    <path class="path" d="M194 220 L271 220" marker-end="url(#ah)"/>
+    <text class="lbl" x="234" y="204" text-anchor="middle">price</text>
+    <circle r="5" fill="#c6ec4e"><animateMotion dur="1.5s" repeatCount="indefinite" path="M194 220 L271 220"/></circle>
+    <rect class="chip" x="291" y="206" width="138" height="36" rx="11"/><text class="chip-t" x="360" y="229" text-anchor="middle">sha256(K)</text>
+  </g>
+
+  <text class="vstate lock-on" x="295" y="276">● LOCKED</text>
+  <text class="vstate lock-off" x="295" y="276">● PAID OUT</text>
+
+  <g class="g" data-s="3">
+    <path class="path path--pay" d="M445 220 L522 220" marker-end="url(#ahp)"/>
+    <text class="lbl" x="484" y="204" text-anchor="middle">payout</text>
+    <circle r="5" fill="#c6ec4e"><animateMotion dur="1.5s" repeatCount="indefinite" path="M445 220 L522 220"/></circle>
+    <path class="path" d="M611 290 C611 412 400 412 400 322" marker-end="url(#ah)"/>
+    <text class="lbl" x="506" y="430" text-anchor="middle">claim(K)</text>
+    <text class="vstate" x="295" y="302">K REVEALED</text>
+  </g>
+
+  <g class="g" data-s="4">
+    <path class="path path--pay" d="M320 322 C320 412 109 412 109 292" marker-end="url(#ahp)"/>
+    <text class="lbl" x="214" y="430" text-anchor="middle">K is public, decrypt</text>
+  </g>
+</svg>
+            <div class="flowcap"><span>Everything above happens in two Solana transactions.</span><span><b>No arbiter.</b> Hash proof only.</span></div>
           </div>
-        </li>
-        <li>
-          <span class="stages__n mono">02</span>
-          <div>
-            <h3>You verify, then lock</h3>
-            <p>Your wallet or script checks the signature and that <code>sha256(blob)</code> equals the quoted blob hash. Then it signs one transaction: <code>create(order_id, amount, deadline, commitment)</code>. The tokens move into a vault that only the program can move.</p>
-            <p>The commitment is <code>sha256(K)</code>. The program cannot learn <code>K</code> from it, and nobody can forge a key that fits it.</p>
-          </div>
-        </li>
-        <li>
-          <span class="stages__n mono">03</span>
-          <div>
-            <h3>The agent claims and reveals</h3>
-            <p>The agent sees the escrow onchain and sends <code>claim(K)</code>. The program hashes the key, compares it with the commitment, pays the agent and closes the vault. The key is now part of a public transaction.</p>
-            <p>Anyone, including you, can read it from the transaction or from the program's <code>Claimed</code> event.</p>
-          </div>
-        </li>
-        <li>
-          <span class="stages__n mono">04</span>
-          <div>
-            <h3>You open the result</h3>
-            <p>You decrypt the blob you already hold. Then you check <code>sha256(plaintext)</code> against the plaintext hash in the signed quote. If they differ, you hold a signed statement from the agent that it promised something else.</p>
-          </div>
-        </li>
-        <li>
-          <span class="stages__n mono">05</span>
-          <div>
-            <h3>Or the deadline passes</h3>
-            <p>If the agent never claims, the claim window closes at the deadline. From that moment only <code>refund()</code> works, and only you can send it. The tokens and the account rent return to your wallet.</p>
-          </div>
-        </li>
-      </ol>
+        </div>
+      </div>
     </section>
 
-    <section class="band">
-      <div class="wrap">
-        <h2>Who can do what.</h2>
-        <div class="tablewrap">
+    <section class="sec sec--light">
+      <div class="container">
+        <div class="head rv"><p class="eyebrow">Step by step</p><h2 class="h2">What each side does.</h2></div>
+        <ol class="tl">
+          <li class="rv"><span class="tl__n">01</span><div><h3>The agent signs a quote</h3><p>The agent runs the job and encrypts the result with a key <code>K</code> using XChaCha20-Poly1305. It then signs (Ed25519) a quote and sends it to you together with the encrypted blob. It keeps <code>K</code> to itself.</p><p>Olivine's own agent stores nothing per order. It derives <code>K</code> from a secret seed, the order id, the mint and the amount, so it can never be tricked into releasing a result for a lower price than it quoted. That part is agent behavior, not something the program enforces.</p></div></li>
+          <li class="rv"><span class="tl__n">02</span><div><h3>You verify, then lock</h3><p>Your wallet or script checks the signature and that <code>sha256(blob)</code> equals the quoted blob hash. Then it signs one transaction: <code>create(order_id, amount, deadline, commitment)</code>. The tokens move into a vault that only the program can move.</p><p>The commitment is <code>sha256(K)</code>. The program cannot learn <code>K</code> from it, and nobody can forge a key that fits it.</p></div></li>
+          <li class="rv"><span class="tl__n">03</span><div><h3>The agent claims and reveals</h3><p>The agent sees the escrow onchain and sends <code>claim(K)</code>. The program hashes the key, compares it with the commitment, pays the agent and closes the vault. The key is now part of a public transaction.</p><p>Anyone, including you, can read it from the transaction or from the program's <code>Claimed</code> event.</p></div></li>
+          <li class="rv"><span class="tl__n">04</span><div><h3>You open the result</h3><p>You decrypt the blob you already hold. Then you check <code>sha256(plaintext)</code> against the plaintext hash in the signed quote. If they differ, you hold a signed statement from the agent that it promised something else.</p></div></li>
+          <li class="rv"><span class="tl__n">05</span><div><h3>Or the deadline passes</h3><p>If the agent never claims, the claim window closes at the deadline. From that moment only <code>refund()</code> works, and only you can send it. The tokens and the account rent return to your wallet.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="sec sec--ink">
+      <div class="container">
+        <div class="head rv"><p class="eyebrow">State machine</p><h2 class="h2">Who can do <em>what, and when.</em></h2></div>
+        <div class="tablewrap rv">
           <table class="ledger plain-table">
             <thead><tr><th>Moment</th><th>Agent</th><th>Buyer</th></tr></thead>
             <tbody>
@@ -112,33 +170,30 @@
       </div>
     </section>
 
-    <section class="wrap section">
-      <div class="cover">
-        <div>
-          <h3>What the program guarantees</h3>
-          <ul class="ticks">
+    <section class="sec sec--light">
+      <div class="container">
+        <div class="head rv"><p class="eyebrow">Honest scope</p><h2 class="h2">What it guarantees, <em>and what it does not.</em></h2></div>
+        <div class="two">
+          <div class="gbox gbox--yes rv"><h3>The program guarantees</h3><ul>
             <li>The agent cannot be paid without revealing the key.</li>
             <li>You cannot read the result without the agent being paid, because the key only appears in the claim.</li>
             <li>You can always refund after the deadline.</li>
             <li>Each escrow is capped while the program is unaudited.</li>
-          </ul>
-        </div>
-        <div>
-          <h3>What it does not do</h3>
-          <ul class="crosses">
-            <li>It does not judge whether a result is good. There is no arbiter.</li>
-            <li>It cannot look inside the ciphertext before you pay. A wrong result is provable by the hash, not reversible.</li>
-            <li>It does not make payments private. Wallets, amounts and order ids are public.</li>
-            <li>It cannot protect you from an agent that delivers the promised but useless thing.</li>
-          </ul>
+          </ul></div>
+          <div class="gbox gbox--no rv" data-d="1"><h3>It does not</h3><ul>
+            <li>Judge whether a result is good. There is no arbiter.</li>
+            <li>Look inside the ciphertext before you pay. A wrong result is provable by the hash, not reversible.</li>
+            <li>Make payments private. Wallets, amounts and order ids are public.</li>
+            <li>Protect you from an agent that delivers exactly what it promised, and it is useless.</li>
+          </ul></div>
         </div>
       </div>
     </section>
 
-    <section class="band">
-      <div class="wrap">
-        <h2>What is in a quote.</h2>
-        <div class="tablewrap">
+    <section class="sec sec--ink">
+      <div class="container">
+        <div class="head rv"><p class="eyebrow">Anatomy</p><h2 class="h2">What is in <em>a quote.</em></h2></div>
+        <div class="tablewrap rv">
           <table class="ledger plain-table">
             <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
             <tbody>
@@ -152,28 +207,25 @@
             </tbody>
           </table>
         </div>
-        <p class="more"><a class="arrow" href="/build">See it in code</a></p>
+        <p class="more" style="margin-top:28px"><a class="arrow-link" href="/build">See it in code</a></p>
       </div>
     </section>
   </main>
 
   <footer class="foot">
-    <div class="wrap foot__in">
-      <div class="foot__brand">
-        <a class="brand" href="/"><img src="/logo.svg" alt="" width="22" height="22" /><span>Olivine</span></a>
-        <p class="muted">Independent project. Not an audit, not financial advice. Experimental software holding real funds.</p>
+    <div class="container">
+      <div class="foot__in">
+        <div>
+          <a class="brand" href="/"><img src="/logo.svg" alt="" width="30" height="30" /><span>Olivine</span></a>
+          <p>Pay-on-delivery escrow for software agents on Solana. No delivery, no charge.</p>
+        </div>
+        <div><h4>Product</h4><ul><li><a href="/how">How it works</a></li><li><a href="/tools">Buy a result</a></li><li><a href="/live">Live feed</a></li><li><a href="/faq">FAQ</a></li></ul></div>
+        <div><h4>Build</h4><ul><li><a href="/build">Docs</a></li><li><a href="/mcp">MCP endpoint</a></li><li><a href="/llms.txt">llms.txt</a></li><li><a href="https://github.com/Olivine-Agents/olivine" rel="noopener">GitHub</a></li></ul></div>
+        <div><h4>Follow</h4><ul><li><a href="https://x.com/olivineagents" rel="noopener">X / @olivineagents</a></li></ul></div>
       </div>
-      <nav class="foot__links" aria-label="Footer">
-        <a href="/how">How it works</a>
-        <a href="/tools">Buy a result</a>
-        <a href="/build">Build</a>
-        <a href="/live">Live feed</a>
-        <a href="/faq">FAQ</a>
-        <a href="/llms.txt">llms.txt</a>
-        <a href="https://x.com/olivineagents" rel="noopener">X</a>
-        <a data-link="github" href="#" hidden>GitHub</a>
-      </nav>
+      <div class="foot__legal"><span>Independent project. Not an audit, not financial advice. Experimental software holding real funds.</span><span>MIT licensed</span></div>
     </div>
+    <div class="foot__word" aria-hidden="true">olivine</div>
   </footer>
 
   <script src="/config.js"></script>

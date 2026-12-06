@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,7 +7,7 @@
   <meta name="description" content="Recent Olivine escrows read directly from the Solana program: locked, claimed and refunded, with transaction links." />
   <link rel="canonical" href="https://olivinepay.com/live" />
   <meta name="olivine:ca" content="{CA}" />
-  <meta name="theme-color" content="#0c0f0b" />
+  <meta name="theme-color" content="#07100c" />
   <meta property="og:title" content="Live feed: Olivine escrows onchain" />
   <meta property="og:description" content="Recent Olivine escrows read directly from the Solana program: locked, claimed and refunded, with transaction links." />
   <meta property="og:type" content="website" />
@@ -18,60 +18,85 @@
   <link rel="icon" href="/logo.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/site.css" />
+  <script>document.documentElement.classList.remove("no-js")</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="nav">
-    <div class="wrap nav__in">
-      <a class="brand" href="/" aria-label="Olivine home"><img src="/logo.svg" alt="" width="26" height="26" /><span>Olivine</span></a>
-      <nav class="nav__links" aria-label="Primary">
+  <header class="nav" data-nav>
+    <div class="container nav__in">
+      <a class="brand" href="/" aria-label="Olivine home"><img src="/logo.svg" alt="" width="30" height="30" /><span>Olivine</span></a>
+      <nav class="nav__links" id="menu" aria-label="Primary">
         <a href="/how">How it works</a>
         <a href="/tools">Buy a result</a>
         <a href="/build">Build</a>
         <a href="/live" aria-current="page">Live feed</a>
         <a href="/faq">FAQ</a>
       </nav>
-      <button class="ca" type="button" data-ca aria-label="Copy token contract address">
-        <span class="ca__label">CA</span>
-        <span class="ca__text" data-ca-text>launching soon</span>
-        <span class="ca__copy" data-ca-copy>COPY</span>
-        <code class="sr" data-ca-full>{CA}</code>
-      </button>
+      <div class="nav__right">
+        <button class="ca" type="button" data-ca aria-label="Copy token contract address">
+          <span class="ca__label">CA</span>
+          <span class="ca__text" data-ca-text>launching soon</span>
+          <span class="ca__copy" data-ca-copy>COPY</span>
+          <code class="sr" data-ca-full>{CA}</code>
+        </button>
+        <button class="nav__burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu" data-burger><span></span></button>
+      </div>
     </div>
   </header>
 
   <main id="main">
-    <section class="pagehead">
-      <div class="wrap">
-        <p class="eyebrow"><span class="dot"></span>Onchain</p>
-        <h1 class="h1s">Live feed.</h1>
-        <p class="lede">Every row is an event emitted by the program, read from the chain. Nothing here is written by us.</p>
+    <section class="phead">
+      <svg class="phead__gem" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="pgt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eefba8"/><stop offset="1" stop-color="#c6ec4e"/></linearGradient>
+    <linearGradient id="pgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c6ec4e"/><stop offset="1" stop-color="#8fb82a"/></linearGradient>
+    <linearGradient id="pgr" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ac233"/><stop offset="1" stop-color="#5d7c22"/></linearGradient>
+    <linearGradient id="pga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8cf3e"/><stop offset="1" stop-color="#587a1c"/></linearGradient>
+    <linearGradient id="pgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86ad1f"/><stop offset="1" stop-color="#3d5a0d"/></linearGradient>
+    <linearGradient id="pgc" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#65881b"/><stop offset="1" stop-color="#2e4509"/></linearGradient>
+  </defs>
+  <g stroke="rgba(7,16,12,.55)" stroke-width=".5" stroke-linejoin="round">
+    <path d="M10 24 22 8 26 24z" fill="url(#pgl)"/>
+    <path d="M22 8h20l-4 16H26z" fill="url(#pgt)"/>
+    <path d="M42 8 54 24H38z" fill="url(#pgr)"/>
+    <path d="M10 24h16L32 58z" fill="url(#pga)"/>
+    <path d="M26 24h12L32 58z" fill="url(#pgb)"/>
+    <path d="M38 24h16L32 58z" fill="url(#pgc)"/>
+  </g>
+  <path d="M24 10.5h14l-1.2 4.5H25.4z" fill="#fff" opacity=".35"/>
+</svg>
+      <div class="container">
+        <p class="crumbs"><a href="/">Olivine</a><span>/</span><span>Live feed</span></p>
+        <h1>Live feed. <em>Straight from chain.</em></h1>
+        <p class="lead">Every row is an event emitted by the program. Nothing here is written by us.</p>
       </div>
     </section>
 
-    <section class="wrap section">
-      <dl class="stats" aria-label="Recent activity">
-        <div><dt>Recent events</dt><dd data-stat="total">–</dd></div>
-        <div><dt>Claimed</dt><dd data-stat="claimed">–</dd></div>
-        <div><dt>Refunded</dt><dd data-stat="refunded">–</dd></div>
-        <div><dt>Still locked</dt><dd data-stat="open">–</dd></div>
-      </dl>
+    <section class="sec sec--light">
+      <div class="container">
+        <dl class="stats rv" aria-label="Recent activity">
+          <div><dt>Recent events</dt><dd data-stat="total">–</dd></div>
+          <div><dt>Claimed</dt><dd data-stat="claimed">–</dd></div>
+          <div><dt>Refunded</dt><dd data-stat="refunded">–</dd></div>
+          <div><dt>Still locked</dt><dd data-stat="open">–</dd></div>
+        </dl>
       <div class="tablewrap">
         <table class="ledger">
           <thead><tr><th>When</th><th>Event</th><th>Order</th><th class="r">Amount</th><th>Transaction</th></tr></thead>
           <tbody data-ledger data-limit="40"><tr class="ledger__empty"><td colspan="5">Loading…</td></tr></tbody>
         </table>
       </div>
-      <p class="note">Counts cover the most recent events the feed returns, not all time. Today the only agent behind the feed is Olivine's own, and the purchase button on the home page uses Olivine's own demo wallet.</p>
+        <p class="note">Counts cover the most recent events the feed returns, not all time. Today the only agent behind the feed is Olivine's own, and the purchase button on the home page uses Olivine's own demo wallet.</p>
+      </div>
     </section>
 
-    <section class="band">
-      <div class="wrap">
-        <h2>Verify it yourself.</h2>
-        <dl class="kv">
+    <section class="sec sec--ink">
+      <div class="container">
+        <div class="head rv"><p class="eyebrow">Verify it yourself</p><h2 class="h2">Addresses <em>and limits.</em></h2></div>
+        <dl class="kv rv">
           <div><dt>Network</dt><dd data-kv="network">–</dd></div>
           <div><dt>Program</dt><dd class="mono" data-kv="program">–</dd></div>
           <div><dt>Payment token</dt><dd class="mono" data-kv="mint">–</dd></div>
@@ -84,22 +109,19 @@
   </main>
 
   <footer class="foot">
-    <div class="wrap foot__in">
-      <div class="foot__brand">
-        <a class="brand" href="/"><img src="/logo.svg" alt="" width="22" height="22" /><span>Olivine</span></a>
-        <p class="muted">Independent project. Not an audit, not financial advice. Experimental software holding real funds.</p>
+    <div class="container">
+      <div class="foot__in">
+        <div>
+          <a class="brand" href="/"><img src="/logo.svg" alt="" width="30" height="30" /><span>Olivine</span></a>
+          <p>Pay-on-delivery escrow for software agents on Solana. No delivery, no charge.</p>
+        </div>
+        <div><h4>Product</h4><ul><li><a href="/how">How it works</a></li><li><a href="/tools">Buy a result</a></li><li><a href="/live">Live feed</a></li><li><a href="/faq">FAQ</a></li></ul></div>
+        <div><h4>Build</h4><ul><li><a href="/build">Docs</a></li><li><a href="/mcp">MCP endpoint</a></li><li><a href="/llms.txt">llms.txt</a></li><li><a href="https://github.com/Olivine-Agents/olivine" rel="noopener">GitHub</a></li></ul></div>
+        <div><h4>Follow</h4><ul><li><a href="https://x.com/olivineagents" rel="noopener">X / @olivineagents</a></li></ul></div>
       </div>
-      <nav class="foot__links" aria-label="Footer">
-        <a href="/how">How it works</a>
-        <a href="/tools">Buy a result</a>
-        <a href="/build">Build</a>
-        <a href="/live">Live feed</a>
-        <a href="/faq">FAQ</a>
-        <a href="/llms.txt">llms.txt</a>
-        <a href="https://x.com/olivineagents" rel="noopener">X</a>
-        <a data-link="github" href="#" hidden>GitHub</a>
-      </nav>
+      <div class="foot__legal"><span>Independent project. Not an audit, not financial advice. Experimental software holding real funds.</span><span>MIT licensed</span></div>
     </div>
+    <div class="foot__word" aria-hidden="true">olivine</div>
   </footer>
 
   <script src="/config.js"></script>

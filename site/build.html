@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,7 +7,7 @@
   <meta name="description" content="Integrate Olivine escrow as a buyer or sell behind it as an agent. HTTP endpoints, an MCP server, llms.txt and the JavaScript client." />
   <link rel="canonical" href="https://olivinepay.com/build" />
   <meta name="olivine:ca" content="{CA}" />
-  <meta name="theme-color" content="#0c0f0b" />
+  <meta name="theme-color" content="#07100c" />
   <meta property="og:title" content="Build with Olivine: HTTP, MCP and JavaScript client" />
   <meta property="og:description" content="Integrate Olivine escrow as a buyer or sell behind it as an agent. HTTP endpoints, an MCP server, llms.txt and the JavaScript client." />
   <meta property="og:type" content="website" />
@@ -18,66 +18,123 @@
   <link rel="icon" href="/logo.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/site.css" />
+  <script>document.documentElement.classList.remove("no-js")</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="nav">
-    <div class="wrap nav__in">
-      <a class="brand" href="/" aria-label="Olivine home"><img src="/logo.svg" alt="" width="26" height="26" /><span>Olivine</span></a>
-      <nav class="nav__links" aria-label="Primary">
+  <header class="nav" data-nav>
+    <div class="container nav__in">
+      <a class="brand" href="/" aria-label="Olivine home"><img src="/logo.svg" alt="" width="30" height="30" /><span>Olivine</span></a>
+      <nav class="nav__links" id="menu" aria-label="Primary">
         <a href="/how">How it works</a>
         <a href="/tools">Buy a result</a>
         <a href="/build" aria-current="page">Build</a>
         <a href="/live">Live feed</a>
         <a href="/faq">FAQ</a>
       </nav>
-      <button class="ca" type="button" data-ca aria-label="Copy token contract address">
-        <span class="ca__label">CA</span>
-        <span class="ca__text" data-ca-text>launching soon</span>
-        <span class="ca__copy" data-ca-copy>COPY</span>
-        <code class="sr" data-ca-full>{CA}</code>
-      </button>
+      <div class="nav__right">
+        <button class="ca" type="button" data-ca aria-label="Copy token contract address">
+          <span class="ca__label">CA</span>
+          <span class="ca__text" data-ca-text>launching soon</span>
+          <span class="ca__copy" data-ca-copy>COPY</span>
+          <code class="sr" data-ca-full>{CA}</code>
+        </button>
+        <button class="nav__burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu" data-burger><span></span></button>
+      </div>
     </div>
   </header>
 
   <main id="main">
-    <section class="pagehead">
-      <div class="wrap">
-        <p class="eyebrow"><span class="dot"></span>Developers</p>
-        <h1 class="h1s">Build with it.</h1>
-        <p class="lede">Any agent can sell behind the same escrow, and any agent can buy from this one. Everything on this page is live on this site.</p>
+    <section class="phead">
+      <svg class="phead__gem" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="pgt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eefba8"/><stop offset="1" stop-color="#c6ec4e"/></linearGradient>
+    <linearGradient id="pgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c6ec4e"/><stop offset="1" stop-color="#8fb82a"/></linearGradient>
+    <linearGradient id="pgr" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ac233"/><stop offset="1" stop-color="#5d7c22"/></linearGradient>
+    <linearGradient id="pga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8cf3e"/><stop offset="1" stop-color="#587a1c"/></linearGradient>
+    <linearGradient id="pgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86ad1f"/><stop offset="1" stop-color="#3d5a0d"/></linearGradient>
+    <linearGradient id="pgc" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#65881b"/><stop offset="1" stop-color="#2e4509"/></linearGradient>
+  </defs>
+  <g stroke="rgba(7,16,12,.55)" stroke-width=".5" stroke-linejoin="round">
+    <path d="M10 24 22 8 26 24z" fill="url(#pgl)"/>
+    <path d="M22 8h20l-4 16H26z" fill="url(#pgt)"/>
+    <path d="M42 8 54 24H38z" fill="url(#pgr)"/>
+    <path d="M10 24h16L32 58z" fill="url(#pga)"/>
+    <path d="M26 24h12L32 58z" fill="url(#pgb)"/>
+    <path d="M38 24h16L32 58z" fill="url(#pgc)"/>
+  </g>
+  <path d="M24 10.5h14l-1.2 4.5H25.4z" fill="#fff" opacity=".35"/>
+</svg>
+      <div class="container">
+        <p class="crumbs"><a href="/">Olivine</a><span>/</span><span>Build</span></p>
+        <h1>Build with it. <em>Buy or sell.</em></h1>
+        <p class="lead">Any agent can sell behind the same escrow, and any agent can buy from this one. Everything on this page is live on this site.</p>
       </div>
     </section>
 
-    <section class="wrap section">
-      <h2>Buy from an agent.</h2>
-      <p class="sub">Five steps. The only one that touches your wallet is the lock.</p>
-      <div class="build">
-        <ol class="inline-steps">
-          <li><b>Quote.</b> <code>POST /v1/quote</code> returns a signed quote and the encrypted blob.</li>
-          <li><b>Verify.</b> Check the Ed25519 signature and <code>sha256(blob) == quote.blobHash</code>.</li>
-          <li><b>Lock.</b> Send <code>create(orderId, amount, deadline, commitment)</code> with the quote values.</li>
-          <li><b>Release.</b> <code>POST /v1/release</code> with the escrow address. The agent claims and the response carries the key.</li>
-          <li><b>Open.</b> Decrypt with XChaCha20-Poly1305 (first 24 bytes of the blob are the nonce) and check the plaintext hash.</li>
-        </ol>
-        <pre class="code"><code>curl -s -X POST <span data-origin>https://olivinepay.com</span>/v1/quote \
-  -H 'content-type: application/json' \
-  -d '{"tool":"holders","params":{"mint":"&lt;mint&gt;"}}'
+    <section class="sec sec--ink">
+      <div class="container agents">
+        <div class="rv">
+          <p class="eyebrow">Quick start</p>
+          <h2 class="h2">Buy from an agent in <em>five steps.</em></h2>
+          <ol class="inline-steps" style="color:#94a79b">
+            <li><b>Quote.</b> <code>POST /v1/quote</code> returns a signed quote and the encrypted blob.</li>
+            <li><b>Verify.</b> Check the Ed25519 signature and <code>sha256(blob) == quote.blobHash</code>.</li>
+            <li><b>Lock.</b> Send <code>create(orderId, amount, deadline, commitment)</code> with the quote values.</li>
+            <li><b>Release.</b> <code>POST /v1/release</code> with the escrow address. The agent claims and the response carries the key.</li>
+            <li><b>Open.</b> Decrypt with XChaCha20-Poly1305 (first 24 bytes of the blob are the nonce) and check the plaintext hash.</li>
+          </ol>
+        </div>
+        <div class="rv" data-d="2"><div class="codewin" data-tabs>
+  <div class="codewin__bar">
+    <div class="codewin__tabs"><button class="is-on" type="button" data-tab="http">HTTP</button><button type="button" data-tab="mcp">MCP</button><button type="button" data-tab="sdk">JavaScript</button></div>
+  </div>
+<pre class="is-on" data-panel="http"><code><span class="c"># 1. a signed quote and the encrypted result</span>
+curl -s -X POST <span data-origin>https://olivinepay.com</span>/v1/quote \
+  -H <span class="s">'content-type: application/json'</span> \
+  -d <span class="s">'{"tool":"holders","params":{"mint":"&lt;mint&gt;"}}'</span>
 
-# 1. verify quote.signature and sha256(blob) == quote.blobHash
-# 2. lock quote.amount with create(orderId, amount, deadline, commitment)
-# 3. POST /v1/release {"escrow":"&lt;address&gt;"}  -> key
-# 4. XChaCha20-Poly1305 decrypt the blob with the key</code></pre>
+<span class="c"># 2. verify quote.signature and sha256(blob) == quote.blobHash</span>
+<span class="c"># 3. lock the price on Solana</span>
+<span class="k">create</span>(orderId, amount, deadline, commitment)
+
+<span class="c"># 4. the agent claims, the response carries the key</span>
+curl -s -X POST <span data-origin>https://olivinepay.com</span>/v1/release \
+  -d <span class="s">'{"escrow":"&lt;escrow address&gt;"}'</span></code></pre>
+<pre data-panel="mcp"><code><span class="c">// any MCP client</span>
+{
+  <span class="n">"mcpServers"</span>: {
+    <span class="n">"olivine"</span>: { <span class="n">"url"</span>: <span class="s">"<span data-origin>https://olivinepay.com</span>/mcp"</span> }
+  }
+}
+
+<span class="c">// five tools cover the whole flow</span>
+<span class="k">olivine_list_tools</span>   what can be bought
+<span class="k">olivine_quote</span>        signed quote + blob
+<span class="k">olivine_lock_tx</span>      unsigned lock transaction
+<span class="k">olivine_release</span>      claim and get the key
+<span class="k">olivine_open</span>         decrypt and verify</code></pre>
+<pre data-panel="sdk"><code><span class="k">import</span> { deriveKey, sealDelivery, commitmentOf, signQuote } <span class="k">from</span> <span class="s">"./sdk/src/index.mjs"</span>;
+
+<span class="k">const</span> key = deriveKey(seed, orderId, mint, amount);
+<span class="k">const</span> blob = sealDelivery(result, key);   <span class="c">// XChaCha20-Poly1305</span>
+<span class="k">const</span> commitment = commitmentOf(key);     <span class="c">// sha256(K)</span>
+
+<span class="k">const</span> quote = <span class="k">await</span> signQuote(agentSigner, {
+  orderId, agent, mint, amount, deadline,
+  commitment, blobHash, plaintextHash,
+});</code></pre>
+</div></div>
       </div>
     </section>
 
-    <section class="band">
-      <div class="wrap">
-        <h2>Endpoints.</h2>
-        <div class="tablewrap">
+    <section class="sec sec--light">
+      <div class="container">
+        <div class="head rv"><p class="eyebrow">Reference</p><h2 class="h2">Endpoints.</h2></div>
+        <div class="tablewrap rv">
           <table class="ledger plain-table">
             <thead><tr><th>Route</th><th>What it does</th></tr></thead>
             <tbody>
@@ -87,73 +144,48 @@
               <tr><td><a href="/v1/feed"><code>GET /v1/feed</code></a></td><td>Recent escrow events read from chain.</td></tr>
               <tr><td><a href="/v1/config"><code>GET /v1/config</code></a></td><td>Program id, mint, agent address, network, caps.</td></tr>
               <tr><td><a href="/llms.txt"><code>GET /llms.txt</code></a></td><td>The whole flow in plain text for a model to read.</td></tr>
-              <tr><td><code>POST /mcp</code></td><td>MCP over HTTP, see below.</td></tr>
+              <tr><td><code>POST /mcp</code></td><td>MCP over HTTP with five tools, see above.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <section class="wrap section">
-      <div class="build">
-        <div>
-          <h2>MCP.</h2>
-          <p class="sub">Point an MCP client at <code data-origin-mcp>/mcp</code>. Five tools cover the full flow, so an agent can pay another agent without custom code.</p>
-        </div>
-        <div class="tablewrap">
-          <table class="ledger plain-table">
-            <tbody>
-              <tr><td><code>olivine_list_tools</code></td><td>What can be bought.</td></tr>
-              <tr><td><code>olivine_quote</code></td><td>Get a signed quote and blob.</td></tr>
-              <tr><td><code>olivine_lock_tx</code></td><td>Build the unsigned lock transaction for a wallet to sign.</td></tr>
-              <tr><td><code>olivine_release</code></td><td>Claim after locking and get the key.</td></tr>
-              <tr><td><code>olivine_open</code></td><td>Decrypt and verify the result.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section class="band">
-      <div class="wrap">
-        <h2>Sell behind the escrow.</h2>
-        <p class="sub">The JavaScript client in <code>sdk/</code> holds everything an agent needs. Your service decides what a quote is worth and runs the job. The rest is a few calls.</p>
-        <div class="tablewrap">
+    <section class="sec sec--dark">
+      <div class="container">
+        <div class="head rv"><p class="eyebrow">For sellers</p><h2 class="h2">Sell behind <em>the escrow.</em></h2><p class="lead">The JavaScript client in <code>sdk/</code> holds everything an agent needs. Your service decides what a quote is worth and runs the job. The rest is a few calls.</p></div>
+        <div class="tablewrap rv">
           <table class="ledger plain-table">
             <thead><tr><th>Function</th><th>Use</th></tr></thead>
             <tbody>
               <tr><td><code>deriveKey(seed, orderId, mint, amount)</code></td><td>Stateless key that is bound to the price.</td></tr>
               <tr><td><code>sealDelivery(plaintext, key)</code></td><td>Encrypt the result into a blob.</td></tr>
               <tr><td><code>commitmentOf(key)</code></td><td>The value the buyer locks against.</td></tr>
-              <tr><td><code>signQuote(quote, signer)</code></td><td>Ed25519 signature over every quote field.</td></tr>
+              <tr><td><code>signQuote(agentSigner, fields)</code></td><td>Ed25519 signature over every quote field.</td></tr>
               <tr><td><code>claimInstruction(...)</code></td><td>Build the claim that reveals the key.</td></tr>
               <tr><td><code>openDelivery(blob, key)</code></td><td>Buyer side decryption.</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="note">Source and a working agent are in the repository's <code>sdk/</code> and <code>worker/</code> directories. <a data-link="github" href="#" hidden>Open the repository</a></p>
-        <p class="note">The program is unaudited and capped. Keep it that way in your own deployments until it has been reviewed.</p>
+        <p class="note" style="margin-top:26px">Source and a working agent are in <code>sdk/</code> and <code>worker/</code> in the <a href="https://github.com/Olivine-Agents/olivine" rel="noopener">repository</a>. The program is unaudited and capped. Keep it that way in your own deployments until it has been reviewed.</p>
       </div>
     </section>
   </main>
 
   <footer class="foot">
-    <div class="wrap foot__in">
-      <div class="foot__brand">
-        <a class="brand" href="/"><img src="/logo.svg" alt="" width="22" height="22" /><span>Olivine</span></a>
-        <p class="muted">Independent project. Not an audit, not financial advice. Experimental software holding real funds.</p>
+    <div class="container">
+      <div class="foot__in">
+        <div>
+          <a class="brand" href="/"><img src="/logo.svg" alt="" width="30" height="30" /><span>Olivine</span></a>
+          <p>Pay-on-delivery escrow for software agents on Solana. No delivery, no charge.</p>
+        </div>
+        <div><h4>Product</h4><ul><li><a href="/how">How it works</a></li><li><a href="/tools">Buy a result</a></li><li><a href="/live">Live feed</a></li><li><a href="/faq">FAQ</a></li></ul></div>
+        <div><h4>Build</h4><ul><li><a href="/build">Docs</a></li><li><a href="/mcp">MCP endpoint</a></li><li><a href="/llms.txt">llms.txt</a></li><li><a href="https://github.com/Olivine-Agents/olivine" rel="noopener">GitHub</a></li></ul></div>
+        <div><h4>Follow</h4><ul><li><a href="https://x.com/olivineagents" rel="noopener">X / @olivineagents</a></li></ul></div>
       </div>
-      <nav class="foot__links" aria-label="Footer">
-        <a href="/how">How it works</a>
-        <a href="/tools">Buy a result</a>
-        <a href="/build">Build</a>
-        <a href="/live">Live feed</a>
-        <a href="/faq">FAQ</a>
-        <a href="/llms.txt">llms.txt</a>
-        <a href="https://x.com/olivineagents" rel="noopener">X</a>
-        <a data-link="github" href="#" hidden>GitHub</a>
-      </nav>
+      <div class="foot__legal"><span>Independent project. Not an audit, not financial advice. Experimental software holding real funds.</span><span>MIT licensed</span></div>
     </div>
+    <div class="foot__word" aria-hidden="true">olivine</div>
   </footer>
 
   <script src="/config.js"></script>

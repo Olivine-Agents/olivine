@@ -307,6 +307,96 @@
   }
   $("[data-buy-close]")?.addEventListener("click", () => (buyout.hidden = true));
 
+  // ---- page chrome: sticky nav state, mobile menu, scroll reveal
+  const nav = $("[data-nav]");
+  const burger = $("[data-burger]");
+  const onScroll = () => nav && nav.classList.toggle("is-stuck", window.scrollY > 12);
+  onScroll();
+  addEventListener("scroll", onScroll, { passive: true });
+  burger?.addEventListener("click", () => {
+    const open = nav.classList.toggle("nav--open");
+    burger.setAttribute("aria-expanded", String(open));
+  });
+  $$(".nav__links a").forEach((a) => a.addEventListener("click", () => nav.classList.remove("nav--open")));
+
+  const reveal = $$(".rv");
+  if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add("in");
+          io.unobserve(e.target);
+        }
+      }),
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
+    );
+    reveal.forEach((n) => io.observe(n));
+  } else reveal.forEach((n) => n.classList.add("in"));
+
+  // ---- settlement diagram: autoplay stepper, click to jump, pause on hover
+  $$("[data-flow]").forEach((root) => {
+    const items = $$("[data-flow-btn]", root);
+    const svg = $(".flow", root);
+    const groups = $$(".g", svg);
+    const DUR = 4200;
+    let cur = 1;
+    let timer = null;
+    const show = (n) => {
+      cur = n;
+      svg.dataset.active = String(n);
+      items.forEach((b) => b.classList.toggle("is-on", Number(b.dataset.flowBtn) === n));
+      groups.forEach((g) => {
+        const s = Number(g.dataset.s);
+        g.classList.toggle("is-now", s === n);
+        g.classList.toggle("is-past", s < n);
+      });
+    };
+    const arm = () => {
+      clearTimeout(timer);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || root.classList.contains("is-paused")) return;
+      timer = setTimeout(() => {
+        show((cur % items.length) + 1);
+        arm();
+      }, DUR);
+    };
+    root.style.setProperty("--dur", `${DUR}ms`);
+    items.forEach((b) =>
+      b.addEventListener("click", () => {
+        show(Number(b.dataset.flowBtn));
+        // restart the progress bar animation
+        b.classList.remove("is-on");
+        void b.offsetWidth;
+        b.classList.add("is-on");
+        arm();
+      }),
+    );
+    root.addEventListener("mouseenter", () => {
+      root.classList.add("is-paused");
+      clearTimeout(timer);
+    });
+    root.addEventListener("mouseleave", () => {
+      root.classList.remove("is-paused");
+      arm();
+    });
+    show(1);
+    // only run while visible
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? arm() : clearTimeout(timer))), { threshold: 0.25 }).observe(root);
+    } else arm();
+  });
+
+  // ---- code tabs
+  $$("[data-tabs]").forEach((root) => {
+    const tabs = $$("[data-tab]", root);
+    const panels = $$("[data-panel]", root);
+    tabs.forEach((t) =>
+      t.addEventListener("click", () => {
+        tabs.forEach((x) => x.classList.toggle("is-on", x === t));
+        panels.forEach((p) => p.classList.toggle("is-on", p.dataset.panel === t.dataset.tab));
+      }),
+    );
+  });
+
   loadConfig().then(() => {
     loadTools();
     loadFeed();
