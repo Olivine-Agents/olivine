@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 env:
-  SOLANA_VERSION: v3.1.10
+  SOLANA_VERSION: v4.1.0-rc.1
 
 jobs:
   build:
