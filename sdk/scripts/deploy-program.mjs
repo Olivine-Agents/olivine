@@ -1,0 +1,150 @@
+// Deploys target/deploy/olivine.so to devnet through the upgradeable loader, in plain JS.
+// No Solana CLI needed. Keys: ../../keys/program-devnet.json (program id) and the "deployer" seed
+// in ../.devnet-keys.json. Both are gitignored. Usage: node scripts/deploy-program.mjs [--upgrade]
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import {
+  address,
+  createKeyPairSignerFromBytes,
+  createKeyPairSignerFromPrivateKeyBytes,
+  createSolanaRpc,
+  getAddressEncoder,
+  getProgramDerivedAddress,
+  lamports,
+} from "@solana/kit";
+import { getCreateAccountInstruction } from "@solana-program/system";
+import {
+  LOADER_V3_PROGRAM_ADDRESS,
+  getDeployWithMaxDataLenInstruction,
+  getInitializeBufferInstruction,
+  getUpgradeInstruction,
+  getWriteInstruction,
+} from "@solana-program/loader-v3";
+import { createPollingSender, randomBytes, PROGRAM_ID } from "../src/index.mjs";
+
+const upgrade = process.argv.includes("--upgrade");
+const soPath = new URL("../../target/deploy/olivine.so", import.meta.url);
+const programKeyPath = new URL("../../keys/program-devnet.json", import.meta.url);
+const KEYS = new URL("../.devnet-keys.json", import.meta.url);
+const RPC = process.env.DEVNET_RPC ?? "https://api.devnet.solana.com";
+const rpc = createSolanaRpc(RPC);
+const send = createPollingSender({ rpc, timeoutMs: 60_000 });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const so = new Uint8Array(readFileSync(soPath));
+const programSigner = await createKeyPairSignerFromBytes(Uint8Array.from(JSON.parse(readFileSync(programKeyPath, "utf8"))));
+if (programSigner.address !== PROGRAM_ID) throw new Error(`keypair ${programSigner.address} does not match declared id ${PROGRAM_ID}`);
+
+const store = existsSync(KEYS) ? JSON.parse(readFileSync(KEYS, "utf8")) : {};
+store.deployer ??= Buffer.from(randomBytes(32)).toString("hex");
+writeFileSync(KEYS, JSON.stringify(store, null, 2));
+const deployer = await createKeyPairSignerFromPrivateKeyBytes(Uint8Array.from(Buffer.from(store.deployer, "hex")));
+console.log("deployer", deployer.address, "| program", programSigner.address, "| so", so.length, "bytes");
+
+const rentOf = async (n) => rpc.getMinimumBalanceForRentExemption(BigInt(n)).send();
+const balance = async () => (await rpc.getBalance(deployer.address, { commitment: "confirmed" }).send()).value;
+
+const BUFFER_META = 37;
+const PROGRAM_META = 36;
+const PROGRAMDATA_META = 45;
+const bufferRent = await rentOf(BUFFER_META + so.length);
+const programRent = await rentOf(PROGRAM_META);
+const programDataRent = await rentOf(PROGRAMDATA_META + so.length);
+const need = bufferRent + (upgrade ? 0n : programRent + programDataRent) + 20_000_000n;
+console.log(`need about ${(Number(need) / 1e9).toFixed(2)} SOL (buffer is refunded after deploy)`);
+
+// Fund the deployer from the public faucet if needed.
+for (let attempt = 0; (await balance()) < need && attempt < 8; attempt++) {
+  const want = need - (await balance());
+  const ask = want > 2_000_000_000n ? 2_000_000_000n : want;
+  try {
+    await rpc.requestAirdrop(deployer.address, lamports(ask)).send();
+    console.log(`airdrop requested ${Number(ask) / 1e9} SOL`);
+  } catch (e) {
+    console.log("airdrop refused:", String(e?.cause?.message ?? e.message).slice(0, 140));
+    await sleep(8000);
+  }
+  await sleep(4000);
+}
+if ((await balance()) < need) {
+  console.error(`Deployer ${deployer.address} has ${Number(await balance()) / 1e9} SOL; fund it with ${Number(need) / 1e9} devnet SOL and rerun.`);
+  process.exit(2);
+}
+
+const withRetry = async (fn, label) => {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= 5) throw e;
+      await sleep(1500 * (i + 1));
+    }
+  }
+};
+
+// 1. buffer
+const { generateKeyPairSigner } = await import("@solana/kit");
+const buffer = await generateKeyPairSigner();
+await withRetry(
+  () =>
+    send(
+      [
+        getCreateAccountInstruction({ payer: deployer, newAccount: buffer, lamports: bufferRent, space: BUFFER_META + so.length, programAddress: LOADER_V3_PROGRAM_ADDRESS }),
+        getInitializeBufferInstruction({ sourceAccount: buffer.address, bufferAuthority: deployer.address }),
+      ],
+      deployer,
+    ),
+  "buffer",
+);
+console.log("buffer", buffer.address);
+
+// 2. write in chunks, a few in parallel
+const CHUNK = 900;
+const jobs = [];
+for (let off = 0; off < so.length; off += CHUNK) jobs.push(off);
+let done = 0;
+const PAR = 6;
+async function worker() {
+  while (jobs.length) {
+    const off = jobs.shift();
+    await withRetry(
+      () => send([getWriteInstruction({ bufferAccount: buffer.address, bufferAuthority: deployer, offset: off, bytes: so.subarray(off, off + CHUNK) })], deployer),
+      "write",
+    );
+    done++;
+    if (done % 25 === 0) console.log(`  wrote ${done} chunks`);
+  }
+}
+await Promise.all(Array.from({ length: PAR }, worker));
+console.log("buffer written");
+
+// 3. deploy or upgrade
+const [programData] = await getProgramDerivedAddress({ programAddress: LOADER_V3_PROGRAM_ADDRESS, seeds: [getAddressEncoder().encode(programSigner.address)] });
+let sig;
+if (upgrade) {
+  sig = await send(
+    [getUpgradeInstruction({ programDataAccount: programData, programAccount: programSigner.address, bufferAccount: buffer.address, spillAccount: deployer.address, authority: deployer })],
+    deployer,
+  );
+} else {
+  sig = await withRetry(
+    () =>
+      send(
+        [
+          getCreateAccountInstruction({ payer: deployer, newAccount: programSigner, lamports: programRent, space: PROGRAM_META, programAddress: LOADER_V3_PROGRAM_ADDRESS }),
+          getDeployWithMaxDataLenInstruction({
+            payerAccount: deployer,
+            programDataAccount: programData,
+            programAccount: programSigner.address,
+            bufferAccount: buffer.address,
+            authority: deployer,
+            maxDataLen: so.length,
+          }),
+        ],
+        deployer,
+      ),
+    "deploy",
+  );
+}
+console.log(upgrade ? "upgraded" : "deployed", programSigner.address, sig);
+const info = await rpc.getAccountInfo(programSigner.address, { encoding: "base64" }).send();
+console.log("executable:", info.value?.executable);
